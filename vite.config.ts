@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -51,7 +52,9 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy'),
+            ...(existsSync(resolve(__dirname, 'vendor/tightenco/ziggy'))
+                ? { 'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy') }
+                : {}),
         },
     },
     build: {

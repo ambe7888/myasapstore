@@ -86,7 +86,10 @@ export default function StoreSetup({ store, availableThemes, existingCategories,
   const finish = () => {
     track('StoreSetupCompleted', true);
     setSaving(true);
-    router.post(route('store-setup.complete'), {
+    const targetUrl = (() => {
+      try { return route('store-setup.complete'); } catch { return '/store-setup'; }
+    })();
+    router.post(targetUrl, {
       store_name: name,
       phone,
       logo,
@@ -97,7 +100,12 @@ export default function StoreSetup({ store, availableThemes, existingCategories,
     } as any, { onFinish: () => setSaving(false) });
   };
 
-  const skip = () => router.post(route('store-setup.skip'));
+  const skip = () => {
+    const targetUrl = (() => {
+      try { return route('store-setup.skip'); } catch { return '/store-setup/skip'; }
+    })();
+    router.post(targetUrl);
+  };
 
   return (
     <>

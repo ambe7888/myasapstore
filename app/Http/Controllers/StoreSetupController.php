@@ -20,9 +20,19 @@ class StoreSetupController extends Controller
     private function currentStore(): ?Store
     {
         $user = Auth::user();
-        $storeId = getCurrentStoreId($user);
+        if (!$user) {
+            return null;
+        }
 
-        return $storeId ? Store::where('id', $storeId)->where('user_id', $user->id)->first() : null;
+        $storeId = getCurrentStoreId($user);
+        if ($storeId) {
+            $store = Store::where('id', $storeId)->where('user_id', $user->id)->first();
+            if ($store) {
+                return $store;
+            }
+        }
+
+        return Store::where('user_id', $user->id)->first();
     }
 
     public function index()
@@ -31,6 +41,10 @@ class StoreSetupController extends Controller
         $store = $this->currentStore();
 
         if (!$store) {
+            // Prevent infinite redirect loops: clear setup_pending if store cannot be loaded
+            if ($fallbackStoreId = getCurrentStoreId($user)) {
+                StoreConfiguration::updateConfiguration($fallbackStoreId, ['setup_pending' => false]);
+            }
             return redirect()->route('dashboard');
         }
 

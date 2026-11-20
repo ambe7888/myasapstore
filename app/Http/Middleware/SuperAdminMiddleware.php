@@ -9,7 +9,8 @@ class SuperAdminMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!auth()->user() || !auth()->user()->isSuperAdmin()) {
+        $user = auth()->user();
+        if (!$user || (!$user->isSuperAdmin() && !$user->canImpersonate())) {
             return redirect()->back()->with('error', 'Unauthorized access');
         }
 

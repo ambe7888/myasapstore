@@ -30,7 +30,14 @@ class DashboardController extends Controller
         // Company users always get full dashboard (new sellers do the setup wizard first)
         if ($user->type === 'company') {
             $storeId = getCurrentStoreId($user);
-            if ($storeId && (\App\Models\StoreConfiguration::getConfiguration($storeId)['setup_pending'] ?? false)) {
+            
+            // Check if setup wizard is pending, but avoid trapping impersonating admins
+            // and verify that the page is actually present in the Vite manifest (if build exists)
+            $isSetupPending = $storeId && (\App\Models\StoreConfiguration::getConfiguration($storeId)['setup_pending'] ?? false);
+            $manifestPath = public_path('build/manifest.json');
+            $hasSetupPage = !file_exists($manifestPath) || str_contains(@file_get_contents($manifestPath) ?: '', 'store-setup');
+
+            if (!session()->has('impersonated_by') && $isSetupPending && $hasSetupPage) {
                 return redirect()->route('store-setup.index');
             }
             return $this->renderDashboard(true);

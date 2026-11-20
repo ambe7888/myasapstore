@@ -50,6 +50,35 @@ class StoreSetupController extends Controller
 
         $config = StoreConfiguration::getConfiguration($store->id);
 
+        // Popular concrete product categories from other stores (strictly excluding promo/nouveauté)
+        $popularCategories = Category::select('name')
+            ->whereNotNull('name')
+            ->where('name', '!=', '')
+            ->whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(name))'), [
+                'promotions', 'promotion', 'nouveautés', 'nouveautes', 'nouveau', 'promo', 'promos', 'nouvelle collection', 'offres', 'deals'
+            ])
+            ->groupBy('name')
+            ->orderByRaw('COUNT(*) DESC')
+            ->limit(20)
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        // Popular delivery zones (real cities/communes) from other stores
+        $popularShipping = Shipping::select('name', 'cost', 'delivery_time')
+            ->whereNotNull('name')
+            ->where('name', '!=', '')
+            ->groupBy('name', 'cost', 'delivery_time')
+            ->orderByRaw('COUNT(*) DESC')
+            ->limit(10)
+            ->get()
+            ->map(fn($s) => [
+                'name' => $s->name,
+                'cost' => (string) (float) $s->cost,
+                'delivery_time' => $s->delivery_time ?? '24h à 48h'
+            ])
+            ->all();
+
         return Inertia::render('store-setup/index', [
             'store' => [
                 'id'    => $store->id,
@@ -61,6 +90,8 @@ class StoreSetupController extends Controller
             ],
             'availableThemes'    => $user->getAvailableThemes(),
             'existingCategories' => Category::where('store_id', $store->id)->pluck('name')->values(),
+            'popularCategories'  => $popularCategories,
+            'popularShipping'    => $popularShipping,
             'cod'                => (bool) isPaymentMethodEnabled('cod', $user->id, $store->id),
         ]);
     }

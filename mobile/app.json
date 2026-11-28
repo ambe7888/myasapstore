@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "My Store Asap Vendeur",
+    "slug": "mystoreasap-vendeur",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.mystoreasap.vendeur" },
+    "android": { "package": "com.mystoreasap.vendeur" },
+    "plugins": ["expo-secure-store"]
+  }
+}

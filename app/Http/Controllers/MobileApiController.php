@@ -1,0 +1,333 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Events\OrderStatusChanged;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Shipping;
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+/** JSON API for the seller mobile app (see routes/mobile.php). */
+class MobileApiController extends Controller
+{
+    /** The store the app is currently managing: X-Store-Id header, limited to the seller's own stores. */
+    private function store(): Store
+    {
+        $user = Auth::user();
+        $id = request()->header('X-Store-Id') ?: getCurrentStoreId($user);
+
+        return Store::where('id', $id)->where('user_id', $user->id)->firstOrFail();
+    }
+
+    public function stores()
+    {
+        return response()->json(Store::where('user_id', Auth::id())->orderBy('name')->get()->map(fn ($s) => $this->storePayload($s)));
+    }
+
+    // ─── Products ─────────────────────────────────────────────────────────
+
+    private function productRules(): array
+    {
+        return [
+            'name'        => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price'       => 'required|numeric|min:0',
+            'sale_price'  => 'nullable|numeric|min:0',
+            'stock'       => 'required|integer|min:0',
+            'category_id' => 'nullable|integer',
+            'is_active'   => 'nullable|boolean',
+        ];
+    }
+
+    private function categoryIdFor(Store $store, $id): ?int
+    {
+        return $id && \App\Models\Category::where('store_id', $store->id)->where('id', $id)->exists() ? (int) $id : null;
+    }
+
+    public function product($id)
+    {
+        return response()->json(Product::where('store_id', $this->store()->id)->findOrFail($id, ['id', 'name', 'description', 'price', 'sale_price', 'stock', 'category_id', 'cover_image', 'is_active']));
+    }
+
+    public function storeProduct(Request $request)
+    {
+        $store = $this->store();
+        $check = Auth::user()->canAddProductToStore($store->id);
+        if (!$check['allowed']) {
+            return response()->json(['message' => $check['message']], 403);
+        }
+
+        $data = $request->validate($this->productRules());
+        $data['category_id'] = $this->categoryIdFor($store, $data['category_id'] ?? null);
+        $data['store_id'] = $store->id;
+        $data['is_active'] = $data['is_active'] ?? true;
+        $data['sku'] = strtoupper(Str::random(3)) . '-' . strtoupper(Str::random(6));
+
+        return response()->json(Product::create($data), 201);
+    }
+
+    public function updateProduct(Request $request, $id)
+    {
+        $store = $this->store();
+        $product = Product::where('store_id', $store->id)->findOrFail($id);
+
+        // Partial updates (hide/show, stock) send only the fields they change.
+        $rules = collect($this->productRules())->map(fn ($r, $k) => $request->has($k) ? $r : 'sometimes|' . $r)->all();
+        $data = $request->validate($rules);
+        if (array_key_exists('category_id', $data)) {
+            $data['category_id'] = $this->categoryIdFor($store, $data['category_id']);
+        }
+        $product->update($data);
+
+        return response()->json($product->fresh());
+    }
+
+    public function deleteProduct($id)
+    {
+        Product::where('store_id', $this->store()->id)->findOrFail($id)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    // ─── Categories ───────────────────────────────────────────────────────
+
+    public function categories()
+    {
+        return response()->json(\App\Models\Category::where('store_id', $this->store()->id)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'is_active']));
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $store = $this->store();
+        $data = $request->validate(['name' => 'required|string|max:255']);
+
+        return response()->json(\App\Models\Category::create([
+            'store_id' => $store->id,
+            'name'     => $data['name'],
+            'slug'     => \App\Models\Category::generateUniqueSlug($data['name'], $store->id),
+            'is_active' => true,
+        ]), 201);
+    }
+
+    public function updateCategory(Request $request, $id)
+    {
+        $category = \App\Models\Category::where('store_id', $this->store()->id)->findOrFail($id);
+        $category->update($request->validate(['name' => 'sometimes|required|string|max:255', 'is_active' => 'sometimes|boolean']));
+
+        return response()->json($category);
+    }
+
+    public function deleteCategory($id)
+    {
+        \App\Models\Category::where('store_id', $this->store()->id)->findOrFail($id)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    // ─── Delivery zones ───────────────────────────────────────────────────
+
+    private function shippingRules(): array
+    {
+        return [
+            'name'          => 'required|string|max:100',
+            'cost'          => 'required|numeric|min:0',
+            'delivery_time' => 'nullable|string|max:100',
+            'is_active'     => 'nullable|boolean',
+        ];
+    }
+
+    public function shipping()
+    {
+        return response()->json(Shipping::where('store_id', $this->store()->id)->orderBy('sort_order')->get(['id', 'name', 'cost', 'delivery_time', 'is_active']));
+    }
+
+    public function storeShipping(Request $request)
+    {
+        $store = $this->store();
+        $data = $request->validate($this->shippingRules());
+
+        return response()->json(Shipping::create($data + [
+            'store_id' => $store->id,
+            'type'     => $data['cost'] > 0 ? 'flat_rate' : 'free_shipping',
+            'is_active' => $data['is_active'] ?? true,
+        ]), 201);
+    }
+
+    public function updateShipping(Request $request, $id)
+    {
+        $zone = Shipping::where('store_id', $this->store()->id)->findOrFail($id);
+        $rules = collect($this->shippingRules())->map(fn ($r, $k) => $request->has($k) ? $r : 'sometimes|' . $r)->all();
+        $data = $request->validate($rules);
+        if (isset($data['cost'])) {
+            $data['type'] = $data['cost'] > 0 ? 'flat_rate' : 'free_shipping';
+        }
+        $zone->update($data);
+
+        return response()->json($zone->fresh());
+    }
+
+    public function deleteShipping($id)
+    {
+        Shipping::where('store_id', $this->store()->id)->findOrFail($id)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function login(Request $request)
+    {
+        $data = $request->validate([
+            'email'       => 'required|email',
+            'password'    => 'required|string',
+            'device_name' => 'nullable|string|max:100',
+        ]);
+
+        $user = User::where('email', $data['email'])->where('type', 'company')->first();
+        if (!$user || !Hash::check($data['password'], $user->password)) {
+            return response()->json(['message' => 'Email ou mot de passe incorrect.'], 422);
+        }
+
+        $plain = Str::random(60);
+        DB::table('mobile_tokens')->insert([
+            'user_id'     => $user->id,
+            'token_hash'  => hash('sha256', $plain),
+            'device_name' => $data['device_name'] ?? null,
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        Auth::setUser($user);
+
+        return response()->json(['token' => $plain, 'user' => ['name' => $user->name, 'email' => $user->email], 'store' => $this->storePayload($this->store())]);
+    }
+
+    public function logout(Request $request)
+    {
+        DB::table('mobile_tokens')->where('id', $request->attributes->get('mobile_token_id'))->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function me()
+    {
+        return response()->json(['store' => $this->storePayload($this->store())]);
+    }
+
+    public function dashboard()
+    {
+        $store = $this->store();
+        $orders = Order::where('store_id', $store->id);
+
+        return response()->json([
+            'pending'       => (clone $orders)->where('status', 'pending')->count(),
+            'today'         => (clone $orders)->whereDate('created_at', today())->count(),
+            'today_revenue' => (float) (clone $orders)->whereDate('created_at', today())->where('status', '!=', 'cancelled')->sum('total_amount'),
+            'paid_revenue'  => (float) (clone $orders)->where('payment_status', 'paid')->sum('total_amount'),
+            'products'      => Product::where('store_id', $store->id)->count(),
+        ]);
+    }
+
+    public function orders(Request $request)
+    {
+        $store = $this->store();
+        $query = Order::where('store_id', $store->id)->withCount('items');
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(fn ($q) => $q->where('order_number', 'like', "%{$s}%")
+                ->orWhere('customer_first_name', 'like', "%{$s}%")
+                ->orWhere('customer_phone', 'like', "%{$s}%"));
+        }
+
+        return response()->json(
+            $query->orderByDesc('created_at')->paginate(20)->through(fn ($o) => $this->orderPayload($o))
+        );
+    }
+
+    public function order($id)
+    {
+        $order = Order::where('store_id', $this->store()->id)->with('items')->findOrFail($id);
+
+        return response()->json($this->orderPayload($order, true));
+    }
+
+    public function updateOrderStatus(Request $request, $id)
+    {
+        $order = Order::where('store_id', $this->store()->id)->findOrFail($id);
+        $data = $request->validate(['status' => 'required|string|in:pending,processing,shipped,completed,cancelled']);
+
+        $old = $order->status;
+        $order->status = $data['status'];
+        if ($data['status'] === 'completed' && $order->payment_status !== 'paid') {
+            $order->payment_status = 'paid';
+        }
+        $order->save();
+
+        if ($old !== $order->status) {
+            event(new OrderStatusChanged($order, $old));
+        }
+
+        return response()->json($this->orderPayload($order->load('items'), true));
+    }
+
+    public function products(Request $request)
+    {
+        $query = Product::where('store_id', $this->store()->id);
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        return response()->json(
+            $query->orderByDesc('created_at')->paginate(20, ['id', 'name', 'price', 'sale_price', 'stock', 'cover_image', 'is_active'])
+        );
+    }
+
+    private function storePayload(Store $store): array
+    {
+        return ['id' => $store->id, 'name' => $store->name, 'slug' => $store->slug, 'url' => url($store->slug)];
+    }
+
+    private function orderPayload(Order $o, bool $detail = false): array
+    {
+        $base = [
+            'id'             => $o->id,
+            'number'         => $o->order_number,
+            'status'         => $o->status,
+            'payment_status' => $o->payment_status,
+            'customer'       => trim($o->customer_first_name . ' ' . $o->customer_last_name),
+            'phone'          => $o->customer_phone,
+            'total'          => (float) $o->total_amount,
+            'items_count'    => $o->items_count ?? $o->items->count(),
+            'created_at'     => $o->created_at?->toIso8601String(),
+        ];
+
+        if (!$detail) {
+            return $base;
+        }
+
+        return $base + [
+            'whatsapp'  => $o->whatsapp_number,
+            'address'   => trim($o->shipping_address . ' ' . $o->shipping_city),
+            'subtotal'  => (float) $o->subtotal,
+            'shipping'  => (float) $o->shipping_amount,
+            'discount'  => (float) $o->discount_amount,
+            'payment_method' => $o->payment_method,
+            'notes'     => $o->notes,
+            'items'     => $o->items->map(fn ($i) => [
+                'name'     => $i->product_name,
+                'quantity' => $i->quantity,
+                'price'    => (float) $i->unit_price,
+                'variants' => $i->product_variants,
+            ])->values(),
+        ];
+    }
+}

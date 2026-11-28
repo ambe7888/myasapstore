@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
-  ActivityIndicator, Alert, FlatList, Linking, Pressable, RefreshControl, ScrollView,
+  ActivityIndicator, Alert, FlatList, Image, Linking, Pressable, RefreshControl, ScrollView,
   StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { api, money, Order, saveStoreId, saveToken, STATUSES } from './api';
+import { api, imageUrl, money, Order, saveStoreId, saveToken, STATUSES } from './api';
 
 export const GREEN = '#0b4d36';
 const ACCENT = '#4caf50';
 
 // shortcut: no currency from the API, FCFA is hard-coded in money(); add a currency field to /me when non-FCFA stores join.
-// shortcut: no product photo upload and no gradient cards yet; photos are added from the web dashboard.
+// shortcut: no gradient cards yet (solid colours instead).
 
 const fail = (e: any) => Alert.alert('Erreur', e.message);
 
@@ -271,7 +272,8 @@ export function ProductsScreen({ navigation }: any) {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
         renderItem={({ item }) => (
           <View style={s.card}>
-            <View style={s.row}>
+            <View style={s.rowGap}>
+              {imageUrl(item.cover_image) ? <Image source={{ uri: imageUrl(item.cover_image)! }} style={s.thumb} /> : <View style={[s.thumb, { backgroundColor: '#e2e8f0' }]} />}
               <Text style={[s.bold, { flex: 1 }]}>{item.name}</Text>
               <Text style={s.bold}>{money(Number(item.sale_price || item.price))}</Text>
             </View>
@@ -310,14 +312,27 @@ export function ProductFormScreen({ route, navigation }: any) {
   const [f, setF] = useState({ name: '', description: '', price: '', sale_price: '', stock: '10', category_id: null as number | null, is_active: true });
   const [cats, setCats] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null); // local uri of a newly picked photo
+  const [currentImage, setCurrentImage] = useState<string | null>(null);
+
+  const pickPhoto = async (camera: boolean) => {
+    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Permission refusée', "Autorisez l'accès dans les réglages du téléphone.");
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] };
+    const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (!res.canceled) setPhoto(res.assets[0].uri);
+  };
 
   useEffect(() => {
     api('/categories').then(setCats).catch(fail);
     if (id) {
-      api(`/products/${id}`).then(p => setF({
-        name: p.name, description: p.description || '', price: String(p.price), sale_price: p.sale_price ? String(p.sale_price) : '',
-        stock: String(p.stock), category_id: p.category_id, is_active: !!p.is_active,
-      })).catch(fail);
+      api(`/products/${id}`).then(p => {
+        setF({
+          name: p.name, description: p.description || '', price: String(p.price), sale_price: p.sale_price ? String(p.sale_price) : '',
+          stock: String(p.stock), category_id: p.category_id, is_active: !!p.is_active,
+        });
+        setCurrentImage(p.cover_image);
+      }).catch(fail);
     }
     navigation.setOptions({ title: id ? 'Modifier le produit' : 'Nouveau produit' });
   }, [id]);
@@ -325,16 +340,29 @@ export function ProductFormScreen({ route, navigation }: any) {
   const save = async () => {
     setSaving(true);
     try {
-      await api(id ? `/products/${id}` : '/products', {
-        method: 'POST',
-        body: { ...f, sale_price: f.sale_price === '' ? null : f.sale_price },
-      });
+      const body = new FormData();
+      body.append('name', f.name);
+      body.append('description', f.description);
+      body.append('price', f.price);
+      body.append('stock', f.stock);
+      if (f.sale_price !== '') body.append('sale_price', f.sale_price);
+      if (f.category_id) body.append('category_id', String(f.category_id));
+      body.append('is_active', f.is_active ? '1' : '0');
+      if (photo) body.append('image', { uri: photo, name: 'photo.jpg', type: 'image/jpeg' } as any);
+      await api(id ? `/products/${id}` : '/products', { method: 'POST', body });
       navigation.goBack();
     } catch (e) { fail(e); } finally { setSaving(false); }
   };
 
   return (
     <ScrollView style={s.screen} keyboardShouldPersistTaps="handled">
+      <View style={{ alignItems: 'center' }}>
+        {(photo || imageUrl(currentImage)) ? <Image source={{ uri: (photo || imageUrl(currentImage))! }} style={s.photo} /> : <View style={[s.photo, { backgroundColor: '#e2e8f0' }]} />}
+        <View style={[s.rowGap, { marginTop: 8 }]}>
+          <Text style={s.link} onPress={() => pickPhoto(false)}>Galerie</Text>
+          <Text style={s.link} onPress={() => pickPhoto(true)}>Appareil photo</Text>
+        </View>
+      </View>
       <Field label="Nom du produit *" value={f.name} onChangeText={v => setF({ ...f, name: v })} />
       <Field label="Prix *" keyboardType="numeric" value={f.price} onChangeText={v => setF({ ...f, price: v })} />
       <Field label="Prix promo" keyboardType="numeric" value={f.sale_price} onChangeText={v => setF({ ...f, sale_price: v })} />
@@ -488,6 +516,8 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#e2e8f0', marginRight: 8, alignSelf: 'flex-start' },
   chipText: { fontSize: 13, fontWeight: '600', color: '#334155' },
   badge: { color: '#fff', fontSize: 12, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
+  thumb: { width: 44, height: 44, borderRadius: 8 },
+  photo: { width: 140, height: 140, borderRadius: 14 },
   action: { flex: 1, backgroundColor: ACCENT, borderRadius: 8, padding: 10, alignItems: 'center' },
   storeIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   storeIconText: { color: '#fff', fontWeight: '800', fontSize: 18 },

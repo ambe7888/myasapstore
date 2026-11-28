@@ -43,7 +43,17 @@ class MobileApiController extends Controller
             'stock'       => 'required|integer|min:0',
             'category_id' => 'nullable|integer',
             'is_active'   => 'nullable|boolean',
+            'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
+    }
+
+    /** Saves an uploaded photo and returns the cover_image path the storefront expects. */
+    private function saveImage(Request $request, array &$data): void
+    {
+        if ($request->hasFile('image')) {
+            $data['cover_image'] = '/storage/' . $request->file('image')->store('products', 'public');
+        }
+        unset($data['image']);
     }
 
     private function categoryIdFor(Store $store, $id): ?int
@@ -69,6 +79,7 @@ class MobileApiController extends Controller
         $data['store_id'] = $store->id;
         $data['is_active'] = $data['is_active'] ?? true;
         $data['sku'] = strtoupper(Str::random(3)) . '-' . strtoupper(Str::random(6));
+        $this->saveImage($request, $data);
 
         return response()->json(Product::create($data), 201);
     }
@@ -84,6 +95,7 @@ class MobileApiController extends Controller
         if (array_key_exists('category_id', $data)) {
             $data['category_id'] = $this->categoryIdFor($store, $data['category_id']);
         }
+        $this->saveImage($request, $data);
         $product->update($data);
 
         return response()->json($product->fresh());

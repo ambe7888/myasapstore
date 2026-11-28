@@ -5,8 +5,24 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.mystoreasap.vendeur" },
-    "android": { "package": "com.mystoreasap.vendeur" },
-    "plugins": ["expo-secure-store"]
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mystoreasap.vendeur"
+    },
+    "android": {
+      "package": "com.mystoreasap.vendeur",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choisir la photo de vos produits.",
+          "cameraPermission": "Photographier vos produits."
+        }
+      ],
+      "expo-asset"
+    ]
   }
 }

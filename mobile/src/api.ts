@@ -20,16 +20,20 @@ export const saveToken = async (t: string) => { token = t; await SecureStore.set
 export const clearToken = async () => { token = null; await clearStoreId(); await SecureStore.deleteItemAsync(TOKEN_KEY); };
 export const hasToken = () => !!token;
 
+export const SITE_URL = 'https://mystoreasap.com';
+export const imageUrl = (p?: string | null) => (!p ? null : p.startsWith('http') ? p : `${SITE_URL}${p}`);
+
 export async function api<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const isForm = options.body instanceof FormData;
   const res = await fetch(`${API_URL}${path}`, {
     method: options.method || 'GET',
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(storeId ? { 'X-Store-Id': storeId } : {}),
     },
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    body: isForm ? (options.body as FormData) : options.body ? JSON.stringify(options.body) : undefined,
   });
 
   if (res.status === 401 && token) onUnauthorized();

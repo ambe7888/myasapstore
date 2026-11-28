@@ -829,5 +829,5 @@ Route::middleware(['domain.resolver'])->group(function () {
     Route::get('/{path?}', function () {
         // This will be handled by DomainResolver middleware
         return abort(404);
-    })->where('path', '.*');
+    })->where('path', '^(?!api/mobile).*'); // keep seller-app API routes out of the catch-all
 });

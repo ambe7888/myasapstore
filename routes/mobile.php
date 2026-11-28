@@ -13,6 +13,7 @@ Route::middleware(MobileAuth::class)->group(function () {
     Route::post('logout', [MobileApiController::class, 'logout']);
     Route::get('me', [MobileApiController::class, 'me']);
     Route::get('dashboard', [MobileApiController::class, 'dashboard']);
+    Route::get('orders-since', [MobileApiController::class, 'ordersSince']);
     Route::get('orders', [MobileApiController::class, 'orders']);
     Route::get('orders/{id}', [MobileApiController::class, 'order']);
     Route::post('orders/{id}/status', [MobileApiController::class, 'updateOrderStatus']);

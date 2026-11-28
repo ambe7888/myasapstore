@@ -276,6 +276,20 @@ class MobileApiController extends Controller
         return response()->json($meta);
     }
 
+    /** Polled by the app: orders created after after_id (0 = just return the current last id as baseline). */
+    public function ordersSince(Request $request)
+    {
+        $storeId = $this->store()->id;
+        $after = (int) $request->query('after_id', 0);
+        $last = (int) Order::where('store_id', $storeId)->max('id');
+        $new = $after > 0
+            ? Order::where('store_id', $storeId)->where('id', '>', $after)->orderBy('id')->limit(10)->get()
+                ->map(fn ($o) => ['id' => $o->id, 'number' => $o->order_number, 'customer' => trim($o->customer_first_name . ' ' . $o->customer_last_name), 'total' => (float) $o->total_amount])
+            : [];
+
+        return response()->json(['last_id' => $last, 'new' => $new]);
+    }
+
     public function orders(Request $request)
     {
         $store = $this->store();

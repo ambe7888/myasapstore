@@ -2,7 +2,7 @@
   "expo": {
     "name": "My Store Asap Vendeur",
     "slug": "mystoreasap-vendeur",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.mystoreasap.vendeur",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"
       ]
@@ -25,7 +25,13 @@
           "cameraPermission": "Photographier vos produits."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#0b4d36"
+        }
+      ]
     ]
   }
 }

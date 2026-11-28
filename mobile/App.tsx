@@ -10,6 +10,7 @@ import {
   CategoriesScreen, GREEN, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
   ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
+import { enableOrderNotifications, pollNewOrders } from './src/notify';
 import { checkUpdate, CURRENT_VERSION, UpdateInfo } from './src/update';
 
 const Stack = createNativeStackNavigator();
@@ -48,6 +49,15 @@ export default function App() {
     });
     checkUpdate().then(setUpdate);
   }, []);
+
+  // Foreground: check every 30 s while a store is open; background task covers the rest.
+  useEffect(() => {
+    if (!loggedIn || !hasStore) return;
+    enableOrderNotifications();
+    pollNewOrders().catch(() => {});
+    const t = setInterval(() => pollNewOrders().catch(() => {}), 30000);
+    return () => clearInterval(t);
+  }, [loggedIn, hasStore]);
 
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={GREEN} /></View>;
 

@@ -6,6 +6,7 @@ import {
   RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as SecureStore from 'expo-secure-store';
 import { useFocusEffect } from '@react-navigation/native';
 import { api, imageUrl, money, Order, saveStoreId, saveToken, STATUSES } from './api';
 import { CURRENT_VERSION, installUpdate, UpdateInfo } from './update';
@@ -29,6 +30,14 @@ const ago = (iso: string) => {
   if (m < 2880) return 'hier';
   return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 };
+
+// Descriptions are stored as HTML by the web editor; edit them as plain text in the app.
+const htmlToText = (h: string) => (h || '')
+  .replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+  .replace(/\n{3,}/g, '\n\n').trim();
+const textToHtml = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean)
+  .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>').join('');
 
 // ─── Shared pieces ──────────────────────────────────────────────────────
 
@@ -452,46 +461,124 @@ export function OrderDetailScreen({ route }: any) {
 
 export function ProductsScreen({ navigation }: any) {
   const [products, setProducts] = useState<any[]>([]);
+  const [cats, setCats] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [applied, setApplied] = useState(''); // search text actually sent (on submit)
+  const [cat, setCat] = useState<number | null>(null);
+  const [filter, setFilter] = useState<'all' | 'out' | 'hidden'>('all');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try { setProducts((await api<{ data: any[] }>(`/products?search=${encodeURIComponent(search)}`)).data); }
-    catch (e) { fail(e); } finally { setLoading(false); }
-  }, [search]);
+  useEffect(() => { SecureStore.getItemAsync('products_view').then(v => v === 'list' && setView('list')).catch(() => {}); }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  const changeView = (v: 'grid' | 'list') => { setView(v); SecureStore.setItemAsync('products_view', v).catch(() => {}); };
+
+  const fetchPage = useCallback(async (p: number) => {
+    setLoading(true);
+    try {
+      const q = `search=${encodeURIComponent(applied)}&page=${p}&filter=${filter}${cat ? `&category_id=${cat}` : ''}`;
+      const res = await api<{ data: any[]; current_page: number; last_page: number; total: number }>(`/products?${q}`);
+      setProducts(prev => (p === 1 ? res.data : [...prev, ...res.data]));
+      setPage(res.current_page); setLastPage(res.last_page); setTotal(res.total);
+    } catch (e) { fail(e); } finally { setLoading(false); }
+  }, [applied, cat, filter]);
+
+  const reload = useCallback(() => fetchPage(1), [fetchPage]);
+
+  useFocusEffect(useCallback(() => { reload(); api('/categories').then(setCats).catch(() => {}); }, [reload]));
 
   const patch = (p: any, body: object) =>
-    api(`/products/${p.id}`, { method: 'POST', body }).then(load).catch(fail);
+    api(`/products/${p.id}`, { method: 'POST', body }).then(reload).catch(fail);
 
   const remove = (p: any) =>
     Alert.alert('Supprimer ce produit ?', p.name, [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => api(`/products/${p.id}`, { method: 'DELETE' }).then(load).catch(fail) },
+      { text: 'Supprimer', style: 'destructive', onPress: () => api(`/products/${p.id}`, { method: 'DELETE' }).then(reload).catch(fail) },
     ]);
+
+  const Actions = ({ item }: { item: any }) => (
+    <View style={s.pactions}>
+      <Pressable onPress={() => patch(item, { is_active: !item.is_active })} hitSlop={6}><Ico n={item.is_active ? 'eye-outline' : 'eye-off-outline'} size={22} color={MID} /></Pressable>
+      {item.stock !== 0 && <Pressable onPress={() => patch(item, { stock: 0 })} hitSlop={6}><Ico n="ban-outline" size={22} color="#f59e0b" /></Pressable>}
+      <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })} hitSlop={6}><Ico n="create-outline" size={22} color="#2563eb" /></Pressable>
+      <Pressable onPress={() => remove(item)} hitSlop={6}><Ico n="trash-outline" size={22} color="#ef4444" /></Pressable>
+    </View>
+  );
+
+  const Thumb = ({ item, style }: { item: any; style: any }) => {
+    const img = imageUrl(item.cover_image);
+    return img ? <Image source={{ uri: img }} style={style} /> : <View style={[style, { backgroundColor: '#e5ebe8', alignItems: 'center', justifyContent: 'center' }]}><Ico n="image-outline" size={28} color="#94a3b8" /></View>;
+  };
+
+  const FilterChip = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
+    <Pressable onPress={onPress} style={[s.chipHero, on && { backgroundColor: '#fff' }]}><Text style={[s.chipHeroText, on && { color: GREEN }]}>{label}</Text></Pressable>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
-      <Hero title="Produits" subtitle={`${products.length} produit(s)`}>
-        <View style={s.searchBox}><Ico n="search" size={18} color="#94a3b8" /><TextInput style={{ flex: 1, color: INK, padding: 0 }} placeholder="Rechercher un produit" placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch} onSubmitEditing={load} returnKeyType="search" /></View>
+      <Hero title="Produits" subtitle={`${total} produit(s)`}
+        right={
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(['grid', 'list'] as const).map(v => (
+              <Pressable key={v} onPress={() => changeView(v)} style={[s.viewBtn, view === v && { backgroundColor: '#fff' }]}>
+                <Ico n={v === 'grid' ? 'grid-outline' : 'list-outline'} size={20} color={view === v ? GREEN : '#fff'} />
+              </Pressable>
+            ))}
+          </View>
+        }>
+        <View style={s.searchBox}>
+          <Ico n="search" size={18} color="#94a3b8" />
+          <TextInput style={{ flex: 1, color: INK, padding: 0 }} placeholder="Rechercher un produit" placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch}
+            onSubmitEditing={() => setApplied(search.trim())} returnKeyType="search" />
+          {search !== '' && <Pressable onPress={() => { setSearch(''); setApplied(''); }} hitSlop={8}><Ico n="close-circle" size={18} color="#94a3b8" /></Pressable>}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+          <FilterChip label="Tous" on={filter === 'all' && cat === null} onPress={() => { setFilter('all'); setCat(null); }} />
+          <FilterChip label="En rupture" on={filter === 'out'} onPress={() => setFilter(filter === 'out' ? 'all' : 'out')} />
+          <FilterChip label="Masqués" on={filter === 'hidden'} onPress={() => setFilter(filter === 'hidden' ? 'all' : 'hidden')} />
+          {cats.map(c => <FilterChip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
+        </ScrollView>
       </Hero>
       <FlatList
-        numColumns={2}
-        columnWrapperStyle={{ gap: 12 }}
+        key={view}
+        numColumns={view === 'grid' ? 2 : 1}
+        columnWrapperStyle={view === 'grid' ? { gap: 12 } : undefined}
         contentContainerStyle={{ padding: 16, paddingBottom: 100, gap: 12 }}
         data={products}
         keyExtractor={p => String(p.id)}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
-        ListEmptyComponent={!loading ? <Empty icon="pricetags-outline" text="Aucun produit. Touchez + pour en ajouter." /> : null}
+        refreshControl={<RefreshControl refreshing={loading && page === 1} onRefresh={reload} />}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => { if (!loading && page < lastPage) fetchPage(page + 1); }}
+        ListFooterComponent={loading && page > 1 ? <ActivityIndicator color={GREEN} /> : null}
+        ListEmptyComponent={!loading ? <Empty icon="pricetags-outline" text="Aucun produit trouvé." /> : null}
         renderItem={({ item }) => {
-          const img = imageUrl(item.cover_image);
           const out = item.stock === 0;
+          const catName = cats.find(c => c.id === item.category_id)?.name;
+          if (view === 'list') {
+            return (
+              <View style={[s.card, { marginBottom: 0, opacity: item.is_active ? 1 : 0.6 }]}>
+                <Pressable style={s.rowGap} onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
+                  <Thumb item={item} style={s.listImg} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={s.bold} numberOfLines={2}>{item.name}</Text>
+                    <View style={s.rowGap}>
+                      <Text style={[s.bold, { color: MID }]}>{money(Number(item.sale_price || item.price))}</Text>
+                      {item.sale_price ? <Text style={[s.muted, { textDecorationLine: 'line-through' }]}>{money(Number(item.price))}</Text> : null}
+                    </View>
+                    <Text style={[s.muted, out && { color: '#ef4444', fontWeight: '700' }]}>{out ? 'Rupture de stock' : `Stock : ${item.stock}`}{catName ? ` · ${catName}` : ''}{!item.is_active ? ' · Masqué' : ''}</Text>
+                  </View>
+                </Pressable>
+                <View style={{ borderTopWidth: 1, borderTopColor: '#eef2f0', marginTop: 8 }}><Actions item={item} /></View>
+              </View>
+            );
+          }
           return (
             <View style={[s.pcard, !item.is_active && { opacity: 0.6 }]}>
               <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
-                {img ? <Image source={{ uri: img }} style={s.pimg} /> : <View style={[s.pimg, { backgroundColor: '#e5ebe8', alignItems: 'center', justifyContent: 'center' }]}><Ico n="image-outline" size={34} color="#94a3b8" /></View>}
+                <Thumb item={item} style={s.pimg} />
                 {out && <View style={[s.ribbon, { backgroundColor: '#ef4444' }]}><Text style={s.ribbonText}>RUPTURE</Text></View>}
                 {!item.is_active && <View style={[s.ribbon, { backgroundColor: '#64748b' }]}><Text style={s.ribbonText}>MASQUÉ</Text></View>}
                 <View style={{ padding: 10 }}>
@@ -501,18 +588,13 @@ export function ProductsScreen({ navigation }: any) {
                   <Text style={s.muted}>Stock : {item.stock}</Text>
                 </View>
               </Pressable>
-              <View style={s.pactions}>
-                <Pressable onPress={() => patch(item, { is_active: !item.is_active })}><Ico n={item.is_active ? 'eye-outline' : 'eye-off-outline'} size={22} color={MID} /></Pressable>
-                {!out && <Pressable onPress={() => patch(item, { stock: 0 })}><Ico n="ban-outline" size={22} color="#f59e0b" /></Pressable>}
-                <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}><Ico n="create-outline" size={22} color="#2563eb" /></Pressable>
-                <Pressable onPress={() => remove(item)}><Ico n="trash-outline" size={22} color="#ef4444" /></Pressable>
-              </View>
+              <Actions item={item} />
             </View>
           );
         }}
       />
       <Pressable style={s.fab} onPress={() => navigation.navigate('ProductForm', {})}>
-        <LinearGradient colors={[ACCENT, MID]} style={s.fabInner}><Text style={{ color: '#fff', fontSize: 30, marginTop: -2 }}>+</Text></LinearGradient>
+        <LinearGradient colors={[ACCENT, MID]} style={s.fabInner}><Ico n="add" size={32} color="#fff" /></LinearGradient>
       </Pressable>
     </View>
   );
@@ -525,6 +607,7 @@ export function ProductFormScreen({ route, navigation }: any) {
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null); // local uri of a newly picked photo
   const [currentImage, setCurrentImage] = useState<string | null>(null);
+  const [origDesc, setOrigDesc] = useState('');
 
   const pickPhoto = async (camera: boolean) => {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -539,10 +622,11 @@ export function ProductFormScreen({ route, navigation }: any) {
     if (id) {
       api(`/products/${id}`).then(p => {
         setF({
-          name: p.name, description: p.description || '', price: String(p.price), sale_price: p.sale_price ? String(p.sale_price) : '',
+          name: p.name, description: htmlToText(p.description), price: String(p.price), sale_price: p.sale_price ? String(p.sale_price) : '',
           stock: String(p.stock), category_id: p.category_id, is_active: !!p.is_active,
         });
         setCurrentImage(p.cover_image);
+        setOrigDesc(htmlToText(p.description));
       }).catch(fail);
     }
     navigation.setOptions({ title: id ? 'Modifier le produit' : 'Nouveau produit' });
@@ -553,7 +637,8 @@ export function ProductFormScreen({ route, navigation }: any) {
     try {
       const body = new FormData();
       body.append('name', f.name);
-      body.append('description', f.description);
+      // Untouched descriptions are not sent, so the web editor's formatting survives.
+      if (!id || f.description !== origDesc) body.append('description', textToHtml(f.description));
       body.append('price', f.price);
       body.append('stock', f.stock);
       if (f.sale_price !== '') body.append('sale_price', f.sale_price);
@@ -838,6 +923,8 @@ const s = StyleSheet.create({
   catImg: { width: 84, height: 84, borderRadius: 16 },
   catImgSm: { width: 48, height: 48, borderRadius: 12 },
   itemImg: { width: 56, height: 56, borderRadius: 10 },
+  viewBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  listImg: { width: 64, height: 64, borderRadius: 12 },
   btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

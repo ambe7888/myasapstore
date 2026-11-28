@@ -353,9 +353,17 @@ class MobileApiController extends Controller
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
+        if ($request->filled('category_id')) {
+            $query->where('category_id', (int) $request->category_id);
+        }
+        if ($request->filter === 'out') {
+            $query->where('stock', 0);
+        } elseif ($request->filter === 'hidden') {
+            $query->where('is_active', false);
+        }
 
         return response()->json(
-            $query->orderByDesc('created_at')->paginate(20, ['id', 'name', 'price', 'sale_price', 'stock', 'cover_image', 'is_active'])
+            $query->orderByDesc('created_at')->paginate(20, ['id', 'name', 'price', 'sale_price', 'stock', 'cover_image', 'is_active', 'category_id'])
         );
     }
 

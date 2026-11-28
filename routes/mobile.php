@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 // Loaded with prefix /api/mobile and no web middleware (stateless, no CSRF).
 Route::post('login', [MobileApiController::class, 'login'])->middleware('throttle:10,1');
 
+Route::get('app-version', [MobileApiController::class, 'appVersion']);
+
 Route::middleware(MobileAuth::class)->group(function () {
     Route::post('logout', [MobileApiController::class, 'logout']);
     Route::get('me', [MobileApiController::class, 'me']);

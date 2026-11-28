@@ -242,7 +242,37 @@ class MobileApiController extends Controller
             'today_revenue' => (float) (clone $orders)->whereDate('created_at', today())->where('status', '!=', 'cancelled')->sum('total_amount'),
             'paid_revenue'  => (float) (clone $orders)->where('payment_status', 'paid')->sum('total_amount'),
             'products'      => Product::where('store_id', $store->id)->count(),
+            'out_of_stock'  => Product::where('store_id', $store->id)->where('stock', 0)->count(),
+            'week'          => $this->weekSeries($store->id),
         ]);
+    }
+
+    /** Last 7 days (oldest first): [{day:'Lun', orders:n, revenue:x}] for the dashboard chart. */
+    private function weekSeries(int $storeId): array
+    {
+        $rows = Order::where('store_id', $storeId)->where('status', '!=', 'cancelled')
+            ->whereDate('created_at', '>=', today()->subDays(6))
+            ->get(['created_at', 'total_amount'])->groupBy(fn ($o) => $o->created_at->toDateString());
+
+        return collect(range(6, 0))->map(function ($i) use ($rows) {
+            $d = today()->subDays($i);
+            $g = $rows->get($d->toDateString(), collect());
+
+            return ['day' => $d->locale('fr')->isoFormat('dd'), 'orders' => $g->count(), 'revenue' => (float) $g->sum('total_amount')];
+        })->values()->all();
+    }
+
+    /** Public: lets the app know if a newer APK is published (public/app/latest.json + the .apk beside it). */
+    public function appVersion()
+    {
+        $file = public_path('app/latest.json');
+        $meta = is_file($file) ? json_decode(file_get_contents($file), true) : null;
+        if (!$meta || empty($meta['version_code'])) {
+            return response()->json(['version_code' => 0]);
+        }
+        $meta['apk_url'] = url('app/' . ($meta['apk'] ?? 'mystoreasap-vendeur.apk'));
+
+        return response()->json($meta);
     }
 
     public function orders(Request $request)

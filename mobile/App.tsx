@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,8 +8,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, clearStoreId, clearToken, getStoreId, hasToken, loadStoreId, loadToken, setUnauthorizedHandler } from './src/api';
 import {
   CategoriesScreen, GREEN, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
-  ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen,
+  ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
+import { checkUpdate, CURRENT_VERSION, UpdateInfo } from './src/update';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -22,6 +23,12 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [hasStore, setHasStore] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+
+  const manualCheck = async () => {
+    const info = await checkUpdate();
+    if (info) setUpdate(info); else Alert.alert('À jour', `Vous utilisez la dernière version (${CURRENT_VERSION}).`);
+  };
 
   const logout = async () => {
     await api('/logout', { method: 'POST' }).catch(() => {});
@@ -39,13 +46,14 @@ export default function App() {
       setHasStore(!!getStoreId());
       setReady(true);
     });
+    checkUpdate().then(setUpdate);
   }, []);
 
   if (!ready) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={GREEN} /></View>;
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <NavigationContainer>
         {!loggedIn ? (
           <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -56,15 +64,17 @@ export default function App() {
             <Stack.Screen name="StorePicker">{() => <StorePickerScreen onPick={() => setHasStore(true)} onLogout={logout} />}</Stack.Screen>
           </Stack.Navigator>
         ) : (
-          <Stack.Navigator screenOptions={{ headerTintColor: GREEN }}>
+          <Stack.Navigator screenOptions={{ headerTintColor: "#fff", headerStyle: { backgroundColor: GREEN }, headerTitleStyle: { fontWeight: "800" } }}>
             <Stack.Screen name="Tabs" options={{ headerShown: false }}>
               {() => (
-                <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: GREEN }}>
-                  <Tab.Screen name="Accueil" component={HomeScreen} options={{ tabBarIcon: icon('📊') }} />
+                <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: GREEN, tabBarLabelStyle: { fontWeight: "700", fontSize: 11 }, tabBarStyle: { height: 64, paddingTop: 6, paddingBottom: 8, borderTopWidth: 0, elevation: 12 } }}>
+                  <Tab.Screen name="Accueil" options={{ tabBarIcon: icon('🏠') }}>
+                    {(p) => <HomeScreen {...p} onSwitchStore={switchStore} />}
+                  </Tab.Screen>
                   <Tab.Screen name="Commandes" component={OrdersScreen} options={{ tabBarIcon: icon('📦') }} />
                   <Tab.Screen name="Produits" component={ProductsScreen} options={{ tabBarIcon: icon('🏷️') }} />
                   <Tab.Screen name="Réglages" options={{ tabBarIcon: icon('⚙️') }}>
-                    {(p) => <SettingsScreen {...p} onSwitchStore={switchStore} onLogout={logout} />}
+                    {(p) => <SettingsScreen {...p} onSwitchStore={switchStore} onLogout={logout} onCheckUpdate={manualCheck} />}
                   </Tab.Screen>
                 </Tab.Navigator>
               )}
@@ -76,6 +86,7 @@ export default function App() {
           </Stack.Navigator>
         )}
       </NavigationContainer>
+      {update && <UpdateModal info={update} onClose={() => setUpdate(null)} />}
     </SafeAreaProvider>
   );
 }

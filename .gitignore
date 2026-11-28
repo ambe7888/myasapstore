@@ -28,3 +28,4 @@ yarn-error.log
 /storage/framework
 /vcardv5-refer
 .env
+/public/app/*.apk

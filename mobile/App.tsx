@@ -11,13 +11,15 @@ import {
   ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
 import { enableOrderNotifications, pollNewOrders } from './src/notify';
+import { Ionicons } from '@expo/vector-icons';
 import { checkUpdate, CURRENT_VERSION, UpdateInfo } from './src/update';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const icon = (glyph: string) => ({ focused }: { focused: boolean }) => (
-  <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.45 }}>{glyph}</Text>
+type TabIcon = React.ComponentProps<typeof Ionicons>['name'];
+const icon = (on: TabIcon, off: TabIcon) => ({ focused, color }: { focused: boolean; color: string }) => (
+  <Ionicons name={focused ? on : off} size={24} color={color} />
 );
 
 export default function App() {
@@ -78,12 +80,12 @@ export default function App() {
             <Stack.Screen name="Tabs" options={{ headerShown: false }}>
               {() => (
                 <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: GREEN, tabBarLabelStyle: { fontWeight: "700", fontSize: 11 }, tabBarStyle: { height: 64, paddingTop: 6, paddingBottom: 8, borderTopWidth: 0, elevation: 12 } }}>
-                  <Tab.Screen name="Accueil" options={{ tabBarIcon: icon('🏠') }}>
+                  <Tab.Screen name="Accueil" options={{ tabBarIcon: icon('home', 'home-outline') }}>
                     {(p) => <HomeScreen {...p} onSwitchStore={switchStore} />}
                   </Tab.Screen>
-                  <Tab.Screen name="Commandes" component={OrdersScreen} options={{ tabBarIcon: icon('📦') }} />
-                  <Tab.Screen name="Produits" component={ProductsScreen} options={{ tabBarIcon: icon('🏷️') }} />
-                  <Tab.Screen name="Réglages" options={{ tabBarIcon: icon('⚙️') }}>
+                  <Tab.Screen name="Commandes" component={OrdersScreen} options={{ tabBarIcon: icon('cube', 'cube-outline') }} />
+                  <Tab.Screen name="Produits" component={ProductsScreen} options={{ tabBarIcon: icon('pricetags', 'pricetags-outline') }} />
+                  <Tab.Screen name="Réglages" options={{ tabBarIcon: icon('settings', 'settings-outline') }}>
                     {(p) => <SettingsScreen {...p} onSwitchStore={switchStore} onLogout={logout} onCheckUpdate={manualCheck} />}
                   </Tab.Screen>
                 </Tab.Navigator>

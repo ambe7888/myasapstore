@@ -5,6 +5,7 @@ import {
   ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable,
   RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { api, imageUrl, money, Order, saveStoreId, saveToken, STATUSES } from './api';
 import { CURRENT_VERSION, installUpdate, UpdateInfo } from './update';
@@ -30,6 +31,9 @@ const ago = (iso: string) => {
 };
 
 // ─── Shared pieces ──────────────────────────────────────────────────────
+
+type IconName = keyof typeof Ionicons.glyphMap;
+const Ico = ({ n, size = 20, color = INK }: { n: IconName; size?: number; color?: string }) => <Ionicons name={n} size={size} color={color} />;
 
 function Hero({ title, subtitle, right, children }: { title: string; subtitle?: string; right?: React.ReactNode; children?: React.ReactNode }) {
   return (
@@ -62,9 +66,9 @@ const Avatar = ({ name, size = 42, color = MID }: { name: string; size?: number;
   </View>
 );
 
-const Empty = ({ icon, text }: { icon: string; text: string }) => (
+const Empty = ({ icon, text }: { icon: IconName; text: string }) => (
   <View style={{ alignItems: 'center', marginTop: 48 }}>
-    <Text style={{ fontSize: 44 }}>{icon}</Text>
+    <Ico n={icon} size={52} color="#a7b8b0" />
     <Text style={[s.muted, { marginTop: 8 }]}>{text}</Text>
   </View>
 );
@@ -101,7 +105,7 @@ export function UpdateModal({ info, onClose }: { info: UpdateInfo; onClose: () =
     <Modal transparent animationType="fade" visible onRequestClose={() => !info.force && onClose()}>
       <View style={s.overlay}>
         <View style={s.sheet}>
-          <LinearGradient colors={GRADIENT} style={s.updateIcon}><Text style={{ fontSize: 30 }}>🚀</Text></LinearGradient>
+          <LinearGradient colors={GRADIENT} style={s.updateIcon}><Ico n="rocket" size={34} color="#fff" /></LinearGradient>
           <Text style={[s.title, { textAlign: 'center', marginTop: 12 }]}>Nouvelle version disponible</Text>
           <Text style={[s.muted, { textAlign: 'center' }]}>Version {info.version_name} · vous avez la {CURRENT_VERSION}</Text>
           {info.notes?.length ? (
@@ -151,7 +155,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
     <LinearGradient colors={[GREEN, MID, '#1aa374']} style={{ flex: 1 }}>
       <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'center', padding: 24 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
-          <View style={s.logo}><Text style={{ fontSize: 38 }}>🛍️</Text></View>
+          <View style={s.logo}><Ico n="storefront" size={44} color="#fff" /></View>
           <Text style={{ fontSize: 28, fontWeight: '900', color: '#fff' }}>My Store Asap</Text>
           <Text style={{ color: '#bbf7d0', marginTop: 4 }}>Gérez votre boutique, où que vous soyez</Text>
         </View>
@@ -183,7 +187,7 @@ export function StorePickerScreen({ onPick, onLogout }: { onPick: () => void; on
         contentContainerStyle={{ padding: 16 }}
         data={stores}
         keyExtractor={x => String(x.id)}
-        ListEmptyComponent={<Empty icon="🏪" text="Aucune boutique. Créez-en une depuis le site." />}
+        ListEmptyComponent={<Empty icon="storefront-outline" text="Aucune boutique. Créez-en une depuis le site." />}
         renderItem={({ item }) => (
           <Pressable style={({ pressed }) => [s.card, s.rowGap, pressed && { opacity: 0.8 }]} onPress={() => pick(item.id)}>
             <Avatar name={item.name} size={50} />
@@ -191,7 +195,7 @@ export function StorePickerScreen({ onPick, onLogout }: { onPick: () => void; on
               <Text style={s.bold}>{item.name}</Text>
               <Text style={s.muted}>{item.url}</Text>
             </View>
-            <Text style={{ fontSize: 22, color: MID }}>›</Text>
+            <Ico n="chevron-forward" size={22} color={MID} />
           </Pressable>
         )}
         ListFooterComponent={<Pressable onPress={onLogout}><Text style={[s.link, { textAlign: 'center', marginTop: 16, color: '#ef4444' }]}>Se déconnecter</Text></Pressable>}
@@ -202,11 +206,11 @@ export function StorePickerScreen({ onPick, onLogout }: { onPick: () => void; on
 
 // ─── Dashboard ──────────────────────────────────────────────────────────
 
-function StatCard({ icon, label, value, colors, onPress }: { icon: string; label: string; value: string | number; colors: readonly [string, string]; onPress?: () => void }) {
+function StatCard({ icon, label, value, colors, onPress }: { icon: IconName; label: string; value: string | number; colors: readonly [string, string]; onPress?: () => void }) {
   return (
     <Pressable style={{ width: '48%' }} onPress={onPress}>
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.stat}>
-        <Text style={{ fontSize: 22 }}>{icon}</Text>
+        <Ico n={icon} size={26} color="#fff" />
         <View>
           <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
           <Text style={s.statLabel}>{label}</Text>
@@ -257,10 +261,10 @@ export function HomeScreen({ navigation, onSwitchStore }: any) {
       <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.hero, { paddingBottom: 70 }]}>
         <View style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.heroSub}>{hour < 18 ? 'Bonjour 👋' : 'Bonsoir 🌙'}</Text>
+            <Text style={s.heroSub}>{hour < 18 ? 'Bonjour' : 'Bonsoir'}</Text>
             <Text style={s.heroTitle} numberOfLines={1}>{store?.name || '…'}</Text>
           </View>
-          <Pressable style={s.pill} onPress={onSwitchStore}><Text style={s.pillText}>⇄ Changer</Text></Pressable>
+          <Pressable style={s.pill} onPress={onSwitchStore}><Ico n="swap-horizontal" size={15} color="#fff" /><Text style={s.pillText}>Changer</Text></Pressable>
         </View>
         <Text style={[s.heroSub, { marginTop: 22 }]}>Ventes aujourd'hui</Text>
         <Text style={s.heroBig}>{data ? money(data.today_revenue) : '—'}</Text>
@@ -270,10 +274,10 @@ export function HomeScreen({ navigation, onSwitchStore }: any) {
       <View style={{ padding: 16, marginTop: -56 }}>
         {data && (
           <View style={s.grid}>
-            <StatCard icon="⏳" label="À traiter" value={data.pending} colors={['#fb923c', '#f97316']} onPress={() => navigation.navigate('Commandes', { status: 'pending' })} />
-            <StatCard icon="💰" label="Encaissé" value={money(data.paid_revenue)} colors={['#34d399', '#059669']} />
-            <StatCard icon="🏷️" label="Produits" value={data.products} colors={['#60a5fa', '#2563eb']} onPress={() => navigation.navigate('Produits')} />
-            <StatCard icon="⚠️" label="En rupture" value={data.out_of_stock ?? 0} colors={['#f87171', '#dc2626']} onPress={() => navigation.navigate('Produits')} />
+            <StatCard icon="time-outline" label="À traiter" value={data.pending} colors={['#fb923c', '#f97316']} onPress={() => navigation.navigate('Commandes', { status: 'pending' })} />
+            <StatCard icon="cash-outline" label="Encaissé" value={money(data.paid_revenue)} colors={['#34d399', '#059669']} />
+            <StatCard icon="pricetags-outline" label="Produits" value={data.products} colors={['#60a5fa', '#2563eb']} onPress={() => navigation.navigate('Produits')} />
+            <StatCard icon="alert-circle-outline" label="En rupture" value={data.out_of_stock ?? 0} colors={['#f87171', '#dc2626']} onPress={() => navigation.navigate('Produits')} />
           </View>
         )}
         {data?.week && <View style={{ marginTop: 12 }}><WeekChart week={data.week} /></View>}
@@ -281,7 +285,7 @@ export function HomeScreen({ navigation, onSwitchStore }: any) {
           <Text style={s.section}>Commandes récentes</Text>
           <Text style={s.link} onPress={() => navigation.navigate('Commandes', {})}>Tout voir</Text>
         </View>
-        {recent.length === 0 && data && <Empty icon="📭" text="Aucune commande pour le moment" />}
+        {recent.length === 0 && data && <Empty icon="file-tray-outline" text="Aucune commande pour le moment" />}
         {recent.map(o => <OrderRow key={o.id} order={o} onPress={() => navigation.navigate('OrderDetail', { id: o.id })} />)}
       </View>
     </ScrollView>
@@ -339,7 +343,7 @@ export function OrdersScreen({ navigation, route }: any) {
         data={orders}
         keyExtractor={o => String(o.id)}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
-        ListEmptyComponent={!loading ? <Empty icon="📭" text="Aucune commande" /> : null}
+        ListEmptyComponent={!loading ? <Empty icon="file-tray-outline" text="Aucune commande" /> : null}
         renderItem={({ item }) => <OrderRow order={item} onPress={() => navigation.navigate('OrderDetail', { id: item.id })} />}
       />
     </View>
@@ -347,6 +351,14 @@ export function OrdersScreen({ navigation, route }: any) {
 }
 
 const STEPS = ['pending', 'processing', 'shipped', 'completed'];
+const STEP_LABEL: Record<string, string> = { pending: 'Attente', processing: 'Prépa.', shipped: 'Expédiée', completed: 'Livrée' };
+
+// Variants may arrive as an object or (older orders) as a JSON string; never spread a string into characters.
+const variantText = (v: unknown): string => {
+  let o: any = v;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch { return o; } }
+  return o && typeof o === 'object' ? Object.entries(o).map(([k, x]) => `${k}: ${x}`).join(' · ') : '';
+};
 
 export function OrderDetailScreen({ route }: any) {
   const [order, setOrder] = useState<Order | null>(null);
@@ -373,8 +385,8 @@ export function OrderDetailScreen({ route }: any) {
               {STEPS.map((k, i) => (
                 <React.Fragment key={k}>
                   <View style={{ alignItems: 'center' }}>
-                    <View style={[s.step, i <= stepIdx && { backgroundColor: ACCENT, borderColor: ACCENT }]}><Text style={{ color: i <= stepIdx ? '#fff' : '#94a3b8', fontWeight: '800', fontSize: 12 }}>{i <= stepIdx ? '✓' : i + 1}</Text></View>
-                    <Text style={{ fontSize: 10, color: i <= stepIdx ? MID : '#94a3b8', marginTop: 4, fontWeight: '600' }}>{STATUSES[k].label.split(' ')[0]}</Text>
+                    <View style={[s.step, i <= stepIdx && { backgroundColor: ACCENT, borderColor: ACCENT }]}>{i <= stepIdx ? <Ico n="checkmark" size={16} color="#fff" /> : <Text style={{ color: '#94a3b8', fontWeight: '800', fontSize: 12 }}>{i + 1}</Text>}</View>
+                    <Text style={{ fontSize: 10, color: i <= stepIdx ? MID : '#94a3b8', marginTop: 4, fontWeight: '600' }}>{STEP_LABEL[k]}</Text>
                   </View>
                   {i < STEPS.length - 1 && <View style={{ flex: 1, height: 3, backgroundColor: i < stepIdx ? ACCENT : '#e2e8f0', marginBottom: 14 }} />}
                 </React.Fragment>
@@ -391,10 +403,10 @@ export function OrderDetailScreen({ route }: any) {
               <Text style={s.muted}>{order.phone}</Text>
             </View>
           </View>
-          {order.address ? <Text style={{ color: INK, marginTop: 6 }}>📍 {order.address}</Text> : null}
+          {order.address ? <View style={[s.rowGap, { marginTop: 6, gap: 6 }]}><Ico n="location-outline" size={18} color={MID} /><Text style={{ color: INK, flex: 1 }}>{order.address}</Text></View> : null}
           <View style={[s.row, { marginTop: 10 }]}>
-            {order.phone && <Pressable style={[s.action, { backgroundColor: '#2563eb' }]} onPress={() => Linking.openURL(`tel:${order.phone}`)}><Text style={s.buttonText}>📞 Appeler</Text></Pressable>}
-            {wa !== '' && <Pressable style={[s.action, { backgroundColor: '#16a34a' }]} onPress={() => Linking.openURL(`https://wa.me/${wa}`)}><Text style={s.buttonText}>💬 WhatsApp</Text></Pressable>}
+            {order.phone && <Pressable style={[s.action, { backgroundColor: '#2563eb' }]} onPress={() => Linking.openURL(`tel:${order.phone}`)}><View style={s.btnIn}><Ico n="call" size={17} color="#fff" /><Text style={s.buttonText}>Appeler</Text></View></Pressable>}
+            {wa !== '' && <Pressable style={[s.action, { backgroundColor: '#16a34a' }]} onPress={() => Linking.openURL(`https://wa.me/${wa}`)}><View style={s.btnIn}><Ico n="logo-whatsapp" size={17} color="#fff" /><Text style={s.buttonText}>WhatsApp</Text></View></Pressable>}
           </View>
         </View>
 
@@ -403,7 +415,7 @@ export function OrderDetailScreen({ route }: any) {
           {order.items?.map((i, idx) => (
             <View key={idx} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#eef2f0' }}>
               <View style={s.row}><Text style={{ flex: 1, color: INK }}>{i.quantity} × {i.name}</Text><Text style={s.bold}>{money(i.price * i.quantity)}</Text></View>
-              {i.variants && <Text style={s.muted}>{Object.entries(i.variants).map(([k, v]) => `${k}: ${v}`).join(' · ')}</Text>}
+              {variantText(i.variants) ? <Text style={s.muted}>{variantText(i.variants)}</Text> : null}
             </View>
           ))}
           <View style={[s.row, { marginTop: 8 }]}><Text style={s.muted}>Livraison</Text><Text style={{ color: INK }}>{money(order.shipping || 0)}</Text></View>
@@ -459,7 +471,7 @@ export function ProductsScreen({ navigation }: any) {
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       <Hero title="Produits" subtitle={`${products.length} produit(s)`}>
-        <TextInput style={s.searchBox} placeholder="🔍  Rechercher un produit" placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch} onSubmitEditing={load} returnKeyType="search" />
+        <View style={s.searchBox}><Ico n="search" size={18} color="#94a3b8" /><TextInput style={{ flex: 1, color: INK, padding: 0 }} placeholder="Rechercher un produit" placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch} onSubmitEditing={load} returnKeyType="search" /></View>
       </Hero>
       <FlatList
         numColumns={2}
@@ -468,14 +480,14 @@ export function ProductsScreen({ navigation }: any) {
         data={products}
         keyExtractor={p => String(p.id)}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
-        ListEmptyComponent={!loading ? <Empty icon="🏷️" text="Aucun produit. Touchez + pour en ajouter." /> : null}
+        ListEmptyComponent={!loading ? <Empty icon="pricetags-outline" text="Aucun produit. Touchez + pour en ajouter." /> : null}
         renderItem={({ item }) => {
           const img = imageUrl(item.cover_image);
           const out = item.stock === 0;
           return (
             <View style={[s.pcard, !item.is_active && { opacity: 0.6 }]}>
               <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
-                {img ? <Image source={{ uri: img }} style={s.pimg} /> : <View style={[s.pimg, { backgroundColor: '#e5ebe8', alignItems: 'center', justifyContent: 'center' }]}><Text style={{ fontSize: 30 }}>📷</Text></View>}
+                {img ? <Image source={{ uri: img }} style={s.pimg} /> : <View style={[s.pimg, { backgroundColor: '#e5ebe8', alignItems: 'center', justifyContent: 'center' }]}><Ico n="image-outline" size={34} color="#94a3b8" /></View>}
                 {out && <View style={[s.ribbon, { backgroundColor: '#ef4444' }]}><Text style={s.ribbonText}>RUPTURE</Text></View>}
                 {!item.is_active && <View style={[s.ribbon, { backgroundColor: '#64748b' }]}><Text style={s.ribbonText}>MASQUÉ</Text></View>}
                 <View style={{ padding: 10 }}>
@@ -486,10 +498,10 @@ export function ProductsScreen({ navigation }: any) {
                 </View>
               </Pressable>
               <View style={s.pactions}>
-                <Pressable onPress={() => patch(item, { is_active: !item.is_active })}><Text style={s.pact}>{item.is_active ? '👁️' : '🙈'}</Text></Pressable>
-                {!out && <Pressable onPress={() => patch(item, { stock: 0 })}><Text style={s.pact}>⛔</Text></Pressable>}
-                <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}><Text style={s.pact}>✏️</Text></Pressable>
-                <Pressable onPress={() => remove(item)}><Text style={s.pact}>🗑️</Text></Pressable>
+                <Pressable onPress={() => patch(item, { is_active: !item.is_active })}><Ico n={item.is_active ? 'eye-outline' : 'eye-off-outline'} size={22} color={MID} /></Pressable>
+                {!out && <Pressable onPress={() => patch(item, { stock: 0 })}><Ico n="ban-outline" size={22} color="#f59e0b" /></Pressable>}
+                <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}><Ico n="create-outline" size={22} color="#2563eb" /></Pressable>
+                <Pressable onPress={() => remove(item)}><Ico n="trash-outline" size={22} color="#ef4444" /></Pressable>
               </View>
             </View>
           );
@@ -555,11 +567,11 @@ export function ProductFormScreen({ route, navigation }: any) {
     <ScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={[s.card, { alignItems: 'center' }]}>
         <Pressable onPress={() => pickPhoto(false)}>
-          {shown ? <Image source={{ uri: shown }} style={s.photo} /> : <View style={[s.photo, s.photoEmpty]}><Text style={{ fontSize: 34 }}>📷</Text><Text style={s.muted}>Ajouter une photo</Text></View>}
+          {shown ? <Image source={{ uri: shown }} style={s.photo} /> : <View style={[s.photo, s.photoEmpty]}><Ico n="camera-outline" size={38} color="#94a3b8" /><Text style={s.muted}>Ajouter une photo</Text></View>}
         </Pressable>
         <View style={[s.rowGap, { marginTop: 10 }]}>
-          <Pressable style={s.chip} onPress={() => pickPhoto(false)}><Text style={s.chipText}>🖼️ Galerie</Text></Pressable>
-          <Pressable style={s.chip} onPress={() => pickPhoto(true)}><Text style={s.chipText}>📸 Appareil photo</Text></Pressable>
+          <Pressable style={s.chip} onPress={() => pickPhoto(false)}><View style={s.btnIn}><Ico n="images-outline" size={16} color="#334155" /><Text style={s.chipText}>Galerie</Text></View></Pressable>
+          <Pressable style={s.chip} onPress={() => pickPhoto(true)}><View style={s.btnIn}><Ico n="camera-outline" size={16} color="#334155" /><Text style={s.chipText}>Appareil photo</Text></View></Pressable>
         </View>
       </View>
       <View style={s.card}>
@@ -642,15 +654,15 @@ function CrudScreen({ endpoint, fields, summary, empty }: {
           {editId && <Pressable style={[s.action, { backgroundColor: '#94a3b8' }]} onPress={() => { setEditId(null); setForm(blank); }}><Text style={s.buttonText}>Annuler</Text></Pressable>}
         </View>
       </View>
-      {items.length === 0 && !loading && <Empty icon="🗂️" text={empty} />}
+      {items.length === 0 && !loading && <Empty icon="folder-open-outline" text={empty} />}
       {items.map(item => (
         <View key={item.id} style={[s.card, s.row]}>
           <View style={{ flex: 1 }}>
             <Text style={s.bold}>{item.name}</Text>
             {summary(item) ? <Text style={s.muted}>{summary(item)}</Text> : null}
           </View>
-          <Text style={{ fontSize: 20 }} onPress={() => edit(item)}>✏️</Text>
-          <Text style={{ fontSize: 20 }} onPress={() => remove(item)}>🗑️</Text>
+          <Pressable onPress={() => edit(item)} hitSlop={8}><Ico n="create-outline" size={22} color="#2563eb" /></Pressable>
+          <Pressable onPress={() => remove(item)} hitSlop={8}><Ico n="trash-outline" size={22} color="#ef4444" /></Pressable>
         </View>
       ))}
     </ScrollView>
@@ -670,14 +682,14 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
   const [store, setStore] = useState<any>(null);
   useFocusEffect(useCallback(() => { api('/me').then(r => setStore(r.store)).catch(fail); }, []));
 
-  const Row = ({ icon, label, hint, onPress, danger }: { icon: string; label: string; hint?: string; onPress: () => void; danger?: boolean }) => (
+  const Row = ({ icon, label, hint, onPress, danger }: { icon: IconName; label: string; hint?: string; onPress: () => void; danger?: boolean }) => (
     <Pressable style={({ pressed }) => [s.card, s.rowGap, pressed && { opacity: 0.8 }]} onPress={onPress}>
-      <View style={s.menuIcon}><Text style={{ fontSize: 18 }}>{icon}</Text></View>
+      <View style={s.menuIcon}><Ico n={icon} size={20} color={danger ? '#ef4444' : MID} /></View>
       <View style={{ flex: 1 }}>
         <Text style={[s.bold, danger && { color: '#ef4444' }]}>{label}</Text>
         {hint ? <Text style={s.muted}>{hint}</Text> : null}
       </View>
-      <Text style={{ fontSize: 20, color: '#94a3b8' }}>›</Text>
+      <Ico n="chevron-forward" size={18} color="#94a3b8" />
     </Pressable>
   );
 
@@ -692,13 +704,13 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Text style={s.group}>Ma boutique</Text>
-        <Row icon="🔄" label="Changer de boutique" onPress={onSwitchStore} />
-        <Row icon="🚚" label="Zones et prix de livraison" onPress={() => navigation.navigate('Shipping')} />
-        <Row icon="🗂️" label="Catégories" onPress={() => navigation.navigate('Categories')} />
-        <Row icon="🌐" label="Ouvrir ma boutique en ligne" onPress={() => store?.url && Linking.openURL(store.url)} />
+        <Row icon="swap-horizontal" label="Changer de boutique" onPress={onSwitchStore} />
+        <Row icon="bicycle-outline" label="Zones et prix de livraison" onPress={() => navigation.navigate('Shipping')} />
+        <Row icon="folder-outline" label="Catégories" onPress={() => navigation.navigate('Categories')} />
+        <Row icon="globe-outline" label="Ouvrir ma boutique en ligne" onPress={() => store?.url && Linking.openURL(store.url)} />
         <Text style={s.group}>Application</Text>
-        <Row icon="🚀" label="Mises à jour" hint={`Version installée : ${CURRENT_VERSION}`} onPress={onCheckUpdate} />
-        <Row icon="🚪" label="Se déconnecter" onPress={onLogout} danger />
+        <Row icon="cloud-download-outline" label="Mises à jour" hint={`Version installée : ${CURRENT_VERSION}`} onPress={onCheckUpdate} />
+        <Row icon="log-out-outline" label="Se déconnecter" onPress={onLogout} danger />
       </ScrollView>
     </View>
   );
@@ -710,7 +722,7 @@ const s = StyleSheet.create({
   heroTitle: { color: '#fff', fontSize: 24, fontWeight: '900' },
   heroSub: { color: '#bbf7d0', fontSize: 13, marginTop: 2 },
   heroBig: { color: '#fff', fontSize: 36, fontWeight: '900', marginTop: 2 },
-  pill: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   pillText: { color: '#fff', fontWeight: '700', fontSize: 12 },
   logo: { width: 88, height: 88, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   loginCard: { backgroundColor: '#fff', borderRadius: 22, padding: 22, elevation: 8, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16 },
@@ -722,7 +734,7 @@ const s = StyleSheet.create({
   bold: { fontWeight: '700', color: INK },
   link: { color: MID, fontWeight: '700', fontSize: 13 },
   input: { backgroundColor: '#f6f8f7', borderWidth: 1, borderColor: '#dde5e0', borderRadius: 12, padding: 12, color: INK },
-  searchBox: { backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: 14, color: INK },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: 14 },
   button: { borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 18 },
   buttonText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
@@ -752,6 +764,7 @@ const s = StyleSheet.create({
   fabInner: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 160, height: 160, borderRadius: 18 },
   photoEmpty: { backgroundColor: '#f1f5f3', borderWidth: 2, borderStyle: 'dashed', borderColor: '#cbd5d0', alignItems: 'center', justifyContent: 'center' },
+  btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 },

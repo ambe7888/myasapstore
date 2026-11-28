@@ -383,7 +383,7 @@ class MobileApiController extends Controller
                 'name'     => $i->product_name,
                 'quantity' => $i->quantity,
                 'price'    => (float) $i->unit_price,
-                'variants' => $i->product_variants,
+                'variants' => is_string($i->product_variants) ? (json_decode($i->product_variants, true) ?: null) : $i->product_variants, // some orders store it double-encoded
             ])->values(),
         ];
     }

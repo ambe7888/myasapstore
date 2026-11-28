@@ -25,7 +25,7 @@ export async function pollNewOrders(): Promise<number> {
 
   for (const o of res.new) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: '🛍️ Nouvelle commande !', body: `${o.customer} · ${money(o.total)} (#${o.number})`, sound: true },
+      content: { title: 'Nouvelle commande !', body: `${o.customer} · ${money(o.total)} (#${o.number})`, sound: true },
       trigger: Platform.OS === 'android' ? { channelId: 'orders' } : null,
     });
   }

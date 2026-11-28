@@ -270,7 +270,8 @@ class MobileApiController extends Controller
         if (!$meta || empty($meta['version_code'])) {
             return response()->json(['version_code' => 0]);
         }
-        $meta['apk_url'] = url('app/' . ($meta['apk'] ?? 'mystoreasap-vendeur.apk'));
+        // /app is Laravel's own folder on the host, so the APK is reached through /public/app.
+        $meta['apk_url'] ??= url('public/app/' . ($meta['apk'] ?? 'mystoreasap-vendeur.apk'));
 
         return response()->json($meta);
     }

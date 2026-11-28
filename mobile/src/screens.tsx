@@ -674,9 +674,76 @@ export const ShippingScreen = () => (
     fields={[{ key: 'name', label: 'Zone (ex : Ville principale)' }, { key: 'cost', label: 'Frais de livraison (0 = gratuit)', numeric: true }, { key: 'delivery_time', label: 'Délai (ex : 24h)' }]} />
 );
 
-export const CategoriesScreen = () => (
-  <CrudScreen endpoint="/categories" empty="Aucune catégorie" summary={() => ''} fields={[{ key: 'name', label: 'Nom de la catégorie' }]} />
-);
+export function CategoriesScreen() {
+  const [items, setItems] = useState<any[]>([]);
+  const [name, setName] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null); // local uri of a newly picked image
+  const [editing, setEditing] = useState<any | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try { setItems(await api('/categories')); } catch (e) { fail(e); } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const pick = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Permission refusée', "Autorisez l'accès aux photos dans les réglages du téléphone.");
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] });
+    if (!res.canceled) setPhoto(res.assets[0].uri);
+  };
+
+  const reset = () => { setEditing(null); setName(''); setPhoto(null); };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const body = new FormData();
+      body.append('name', name);
+      if (photo) body.append('image', { uri: photo, name: 'category.jpg', type: 'image/jpeg' } as any);
+      await api(editing ? `/categories/${editing.id}` : '/categories', { method: 'POST', body });
+      reset(); load();
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  };
+
+  const remove = (c: any) =>
+    Alert.alert('Supprimer ?', c.name, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: () => api(`/categories/${c.id}`, { method: 'DELETE' }).then(load).catch(fail) },
+    ]);
+
+  const shown = photo || (editing ? imageUrl(editing.image) : null);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+      <View style={s.card}>
+        <Text style={s.section}>{editing ? 'Modifier la catégorie' : 'Nouvelle catégorie'}</Text>
+        <View style={[s.rowGap, { marginTop: 8 }]}>
+          <Pressable onPress={pick}>
+            {shown ? <Image source={{ uri: shown }} style={s.catImg} /> : <View style={[s.catImg, s.photoEmpty]}><Ico n="camera-outline" size={26} color="#94a3b8" /></View>}
+          </Pressable>
+          <View style={{ flex: 1 }}><Field label="Nom de la catégorie" value={name} onChangeText={setName} /></View>
+        </View>
+        <View style={[s.row, { marginTop: 14 }]}>
+          <Pressable style={[s.action, saving && { opacity: 0.6 }]} disabled={saving} onPress={save}><Text style={s.buttonText}>{editing ? 'Mettre à jour' : 'Ajouter'}</Text></Pressable>
+          {editing && <Pressable style={[s.action, { backgroundColor: '#94a3b8' }]} onPress={reset}><Text style={s.buttonText}>Annuler</Text></Pressable>}
+        </View>
+      </View>
+      {items.length === 0 && !loading && <Empty icon="folder-open-outline" text="Aucune catégorie" />}
+      {items.map(c => (
+        <View key={c.id} style={[s.card, s.rowGap]}>
+          {imageUrl(c.image) ? <Image source={{ uri: imageUrl(c.image)! }} style={s.catImgSm} /> : <View style={[s.catImgSm, { backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' }]}><Ico n="folder-outline" size={20} color={MID} /></View>}
+          <Text style={[s.bold, { flex: 1 }]}>{c.name}</Text>
+          <Pressable onPress={() => { setEditing(c); setName(c.name); setPhoto(null); }} hitSlop={8}><Ico n="create-outline" size={22} color="#2563eb" /></Pressable>
+          <Pressable onPress={() => remove(c)} hitSlop={8}><Ico n="trash-outline" size={22} color="#ef4444" /></Pressable>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
 
 export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpdate }: any) {
   const [store, setStore] = useState<any>(null);
@@ -764,6 +831,8 @@ const s = StyleSheet.create({
   fabInner: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 160, height: 160, borderRadius: 18 },
   photoEmpty: { backgroundColor: '#f1f5f3', borderWidth: 2, borderStyle: 'dashed', borderColor: '#cbd5d0', alignItems: 'center', justifyContent: 'center' },
+  catImg: { width: 84, height: 84, borderRadius: 16 },
+  catImgSm: { width: 48, height: 48, borderRadius: 12 },
   btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

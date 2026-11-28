@@ -112,15 +112,21 @@ class MobileApiController extends Controller
 
     public function categories()
     {
-        return response()->json(\App\Models\Category::where('store_id', $this->store()->id)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'is_active']));
+        return response()->json(\App\Models\Category::where('store_id', $this->store()->id)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'image', 'is_active']));
+    }
+
+    private function categoryImage(Request $request): ?string
+    {
+        return $request->hasFile('image') ? '/storage/' . $request->file('image')->store('categories', 'public') : null;
     }
 
     public function storeCategory(Request $request)
     {
         $store = $this->store();
-        $data = $request->validate(['name' => 'required|string|max:255']);
+        $data = $request->validate(['name' => 'required|string|max:255', 'image' => 'nullable|image|max:5120']);
 
         return response()->json(\App\Models\Category::create([
+            'image'    => $this->categoryImage($request),
             'store_id' => $store->id,
             'name'     => $data['name'],
             'slug'     => \App\Models\Category::generateUniqueSlug($data['name'], $store->id),
@@ -131,7 +137,12 @@ class MobileApiController extends Controller
     public function updateCategory(Request $request, $id)
     {
         $category = \App\Models\Category::where('store_id', $this->store()->id)->findOrFail($id);
-        $category->update($request->validate(['name' => 'sometimes|required|string|max:255', 'is_active' => 'sometimes|boolean']));
+        $data = $request->validate(['name' => 'sometimes|required|string|max:255', 'is_active' => 'sometimes|boolean', 'image' => 'nullable|image|max:5120']);
+        unset($data['image']);
+        if ($img = $this->categoryImage($request)) {
+            $data['image'] = $img;
+        }
+        $category->update($data);
 
         return response()->json($category);
     }

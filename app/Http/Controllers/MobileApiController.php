@@ -323,7 +323,7 @@ class MobileApiController extends Controller
 
     public function order($id)
     {
-        $order = Order::where('store_id', $this->store()->id)->with('items')->findOrFail($id);
+        $order = Order::where('store_id', $this->store()->id)->with('items.product:id,cover_image')->findOrFail($id);
 
         return response()->json($this->orderPayload($order, true));
     }
@@ -344,7 +344,7 @@ class MobileApiController extends Controller
             event(new OrderStatusChanged($order, $old));
         }
 
-        return response()->json($this->orderPayload($order->load('items'), true));
+        return response()->json($this->orderPayload($order->load('items.product:id,cover_image'), true));
     }
 
     public function products(Request $request)
@@ -392,6 +392,7 @@ class MobileApiController extends Controller
             'notes'     => $o->notes,
             'items'     => $o->items->map(fn ($i) => [
                 'name'     => $i->product_name,
+                'image'    => $i->product?->cover_image,
                 'quantity' => $i->quantity,
                 'price'    => (float) $i->unit_price,
                 'variants' => is_string($i->product_variants) ? (json_decode($i->product_variants, true) ?: null) : $i->product_variants, // some orders store it double-encoded

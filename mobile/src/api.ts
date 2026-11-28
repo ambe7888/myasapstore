@@ -47,7 +47,7 @@ export interface Order {
   phone: string | null; total: number; items_count: number; created_at: string;
   whatsapp?: string | null; address?: string; subtotal?: number; shipping?: number; discount?: number;
   payment_method?: string; notes?: string | null;
-  items?: { name: string; quantity: number; price: number; variants: Record<string, string> | null }[];
+  items?: { name: string; image?: string | null; quantity: number; price: number; variants: Record<string, string> | null }[];
 }
 
 export const STATUSES: Record<string, { label: string; color: string }> = {

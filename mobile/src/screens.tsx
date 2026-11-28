@@ -413,9 +413,13 @@ export function OrderDetailScreen({ route }: any) {
         <View style={s.card}>
           <Text style={s.section}>Articles</Text>
           {order.items?.map((i, idx) => (
-            <View key={idx} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#eef2f0' }}>
-              <View style={s.row}><Text style={{ flex: 1, color: INK }}>{i.quantity} × {i.name}</Text><Text style={s.bold}>{money(i.price * i.quantity)}</Text></View>
-              {variantText(i.variants) ? <Text style={s.muted}>{variantText(i.variants)}</Text> : null}
+            <View key={idx} style={[s.rowGap, { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#eef2f0', alignItems: 'flex-start' }]}>
+              {imageUrl(i.image) ? <Image source={{ uri: imageUrl(i.image)! }} style={s.itemImg} /> : <View style={[s.itemImg, { backgroundColor: '#e5ebe8', alignItems: 'center', justifyContent: 'center' }]}><Ico n="image-outline" size={22} color="#94a3b8" /></View>}
+              <View style={{ flex: 1 }}>
+                <View style={s.row}><Text style={{ flex: 1, color: INK, fontWeight: '600' }}>{i.name}</Text><Text style={s.bold}>{money(i.price * i.quantity)}</Text></View>
+                <Text style={s.muted}>Quantité : {i.quantity}</Text>
+                {variantText(i.variants) ? <Text style={s.muted}>{variantText(i.variants)}</Text> : null}
+              </View>
             </View>
           ))}
           <View style={[s.row, { marginTop: 8 }]}><Text style={s.muted}>Livraison</Text><Text style={{ color: INK }}>{money(order.shipping || 0)}</Text></View>
@@ -833,6 +837,7 @@ const s = StyleSheet.create({
   photoEmpty: { backgroundColor: '#f1f5f3', borderWidth: 2, borderStyle: 'dashed', borderColor: '#cbd5d0', alignItems: 'center', justifyContent: 'center' },
   catImg: { width: 84, height: 84, borderRadius: 16 },
   catImgSm: { width: 48, height: 48, borderRadius: 12 },
+  itemImg: { width: 56, height: 56, borderRadius: 10 },
   btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

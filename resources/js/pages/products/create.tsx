@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { router, usePage } from '@inertiajs/react';
 import MediaPicker from '@/components/MediaPicker';
+import PriceFields, { salePriceError } from '@/components/products/price-fields';
+import { toast } from '@/components/custom-toast';
 import VariantsEditor, { type ProductVariant } from '@/components/products/variants-editor';
 import CategoryMultiSelect from '@/components/products/category-multi-select';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
@@ -89,6 +91,11 @@ export default function CreateProduct() {
 
   const handleSubmit = () => {
     if (processing) return;
+    const priceError = salePriceError(formData.price, formData.sale_price);
+    if (priceError) {
+      toast.error(priceError);
+      return;
+    }
     setProcessing(true);
     // Convert variants and custom fields to the format expected by the backend
     const productData = {
@@ -240,32 +247,7 @@ export default function CreateProduct() {
                 <CardTitle>{t('Pricing Information')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="price">{t('Price *')}</Label>
-                    <Input 
-                      id="price" 
-                      name="price"
-                      type="number" 
-                      step="0.01" 
-                      value={formData.price}
-                      onChange={handleChange}
-                      placeholder="0.00" 
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="sale_price">{t('Sale Price')}</Label>
-                    <Input 
-                      id="sale_price" 
-                      name="sale_price"
-                      type="number" 
-                      step="0.01" 
-                      value={formData.sale_price}
-                      onChange={handleChange}
-                      placeholder="0.00" 
-                    />
-                  </div>
-                </div>
+                <PriceFields price={formData.price} salePrice={formData.sale_price} onChange={handleChange} />
               </CardContent>
             </Card>
           </TabsContent>

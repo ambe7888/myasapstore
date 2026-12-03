@@ -131,6 +131,10 @@ class ProductController extends BaseController
             'variants' => 'nullable|array',
             'custom_fields' => 'nullable|array',
         ]);
+
+        if ($error = $this->salePriceError($request)) {
+            return redirect()->back()->withInput()->with('error', $error);
+        }
         
         $product = new Product();
         $product->name = $request->name;
@@ -164,6 +168,22 @@ class ProductController extends BaseController
         ProductCreated::dispatch($product);
         
         return redirect()->route('products.index')->with('success', __('Product created successfully'));
+    }
+
+    /**
+     * The promo price must be lower than the normal price; sellers used to put
+     * the real price in the promo field. Returns a message, or null when valid.
+     */
+    private function salePriceError(\Illuminate\Http\Request $request): ?string
+    {
+        $sale = $request->input('sale_price');
+        if ($sale === null || $sale === '' || (float) $sale <= 0) {
+            return null;
+        }
+
+        return (float) $sale >= (float) $request->input('price')
+            ? 'Le prix promo doit être inférieur au prix normal. Sans promotion, laissez ce champ vide.'
+            : null;
     }
 
     /**
@@ -335,6 +355,10 @@ class ProductController extends BaseController
             'variants' => 'nullable|array',
             'custom_fields' => 'nullable|array',
         ]);
+
+        if ($error = $this->salePriceError($request)) {
+            return redirect()->back()->withInput()->with('error', $error);
+        }
         
         $product->name = $request->name;
         if (empty($request->sku)) {

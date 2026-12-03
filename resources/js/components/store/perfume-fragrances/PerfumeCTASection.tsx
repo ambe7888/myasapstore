@@ -9,6 +9,7 @@ interface PerfumeCTASectionProps {
 }
 
 export default function PerfumeCTASection({ content, ctaBoxes, bottomSection }: PerfumeCTASectionProps) {
+  const store = (usePage().props as any).store;
   const boxes = ctaBoxes?.value || ctaBoxes || content?.cta_boxes?.value || content?.cta_boxes || [
     { icon: 'nose', title: 'Scent Profiling', subtitle: "Trouvez ce qui vous correspond" },
     { icon: 'star', title: 'VIP Rewards', subtitle: "Avantages exclusifs" },

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { generateStoreUrl } from '@/utils/store-url-helper';
 import StoreLayout from '@/layouts/StoreLayout';
 
 interface BabyKidsRegisterPageProps {

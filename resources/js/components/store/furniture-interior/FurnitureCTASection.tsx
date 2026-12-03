@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePage } from '@inertiajs/react';
 import { formatCustomLink } from '@/utils/store-url-helper';
 
 interface FurnitureCTASectionProps {
@@ -8,6 +9,7 @@ interface FurnitureCTASectionProps {
 }
 
 function FurnitureCTASection({ content, ctaBoxes, bottomSection }: FurnitureCTASectionProps) {
+  const store = (usePage().props as any).store;
   const boxes = ctaBoxes?.value || ctaBoxes || content?.value || content || [
     { icon: 'palette', title: 'Interior Design', subtitle: 'Professional design consultation' },
     { icon: 'ruler', title: 'Custom Furniture', subtitle: "Sur commande" },

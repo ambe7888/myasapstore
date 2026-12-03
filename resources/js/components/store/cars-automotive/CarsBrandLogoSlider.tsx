@@ -19,6 +19,7 @@ interface CarsBrandLogoSliderProps {
 }
 
 export default function CarsBrandLogoSlider({ content }: CarsBrandLogoSliderProps) {
+  const store = (usePage().props as any).store;
   const brandContent = content || {};
   const logos = brandContent.logos || [
     { image: '/storage/brands/automotive-brand1.png' },

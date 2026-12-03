@@ -6,7 +6,12 @@ interface BeautyBrandLogoSliderProps {
 }
 
 export default function BeautyBrandLogoSlider({ content }: BeautyBrandLogoSliderProps) {
-  const logos = content?.logos || content?.value || content || [
+  // The saved content can be a list of logos or an object holding one; anything
+  // that is not a list (e.g. section settings only) falls back to the defaults.
+  const savedLogos = [content?.logos?.value, content?.logos, content?.value, content].find(
+    (candidate) => Array.isArray(candidate) && candidate.length > 0
+  );
+  const logos = savedLogos || [
     { image: '/storage/brands/beauty-brand1.png' },
     { image: '/storage/brands/beauty-brand2.png' },
     { image: '/storage/brands/beauty-brand3.png' },

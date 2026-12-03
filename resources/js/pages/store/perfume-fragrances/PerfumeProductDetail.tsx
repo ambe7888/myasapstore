@@ -132,6 +132,17 @@ function PerfumeProductDetailContent({
   const hasDiscount = product.sale_price && product.sale_price < product.price;
   const discountPercentage = hasDiscount ? Math.round(((product.price - product.sale_price) / product.price) * 100) : 0;
   
+  // Parsed variants, passed to the cart button until every option is chosen.
+  const productVariants = (() => {
+    if (!product.variants) return null;
+    if (typeof product.variants !== 'string') return product.variants;
+    try {
+      return JSON.parse(product.variants);
+    } catch (e) {
+      return null;
+    }
+  })();
+
   // Check if product has variants
   const hasValidVariants = (() => {
     let variants = null;

@@ -28,6 +28,7 @@ const getIcon = (iconName: string) => {
 };
 
 export default function WatchesCTASection({ content, ctaBoxes, bottomSection }: WatchesCTASectionProps) {
+  const store = (usePage().props as any).store;
   const boxes = ctaBoxes?.value || ctaBoxes || content?.value || content || [
     { icon: 'settings', title: "Nos services", subtitle: 'Professional maintenance & repair' },
     { icon: 'star', title: 'Collector\'s Club', subtitle: "Accès exclusif à nos nouveautés" },

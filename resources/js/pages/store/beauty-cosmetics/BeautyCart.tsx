@@ -44,10 +44,10 @@ function BeautyCartContent({
   const storeSettings = props.storeSettings || {};
   const currencies = props.currencies || [];
   
-  const { items, updateQuantity, removeItem, summary, loading } = useCart();
+  const { items, updateQuantity, removeItem, refreshCart, summary, loading } = useCart();
   const dynamicCartItems = items;
   const dynamicSummary = summary;
-  
+
   const handleQuantityChange = async (id: number, newQuantity: number, stock: number) => {
     if (newQuantity < 1) newQuantity = 1;
     if (newQuantity > stock) newQuantity = stock;
@@ -57,11 +57,11 @@ function BeautyCartContent({
   const handleRemoveItem = async (id: number) => {
     await removeItem(id);
     await refreshCart();
+  };
 
   React.useEffect(() => {
     refreshCart();
   }, []);
-  };
 
   return (
     <StoreLayout

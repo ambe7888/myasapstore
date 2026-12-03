@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePage } from '@inertiajs/react';
 import { getImageUrl } from '@/utils/image-helper';
 import { formatCustomLink } from '@/utils/store-url-helper';
 
@@ -7,6 +8,7 @@ interface PerfumeBrandLogoSliderProps {
 }
 
 export default function PerfumeBrandLogoSlider({ content }: PerfumeBrandLogoSliderProps) {
+  const store = (usePage().props as any).store;
   // Handle both nested structure (logos.value) and extracted structure (logos)
   const logos = content?.logos?.value || content?.logos || [
     { image: '/storage/media/29/brand-logo-perfume-1.png', name: 'Brand 1' },

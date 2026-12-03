@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePage } from '@inertiajs/react';
 import { getImageUrl } from '@/utils/image-helper';
 import { generateStoreUrl } from '@/utils/store-url-helper';
 
@@ -16,6 +17,7 @@ interface WatchesCategorySectionProps {
 }
 
 export default function WatchesCategorySection({ categories, content }: WatchesCategorySectionProps) {
+  const store = (usePage().props as any).store;
   if (!categories || categories.length === 0) {
     return null;
   }

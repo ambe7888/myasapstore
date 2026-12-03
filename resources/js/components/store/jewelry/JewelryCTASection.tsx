@@ -9,6 +9,7 @@ interface JewelryCTASectionProps {
 }
 
 export default function JewelryCTASection({ content, ctaBoxes, bottomSection }: JewelryCTASectionProps) {
+  const store = (usePage().props as any).store;
   const { props } = usePage();
 
   const boxes = ctaBoxes?.value || ctaBoxes || content?.value || content || [

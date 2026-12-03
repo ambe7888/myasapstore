@@ -32,6 +32,37 @@ if (!function_exists('getCacheSize')) {
     }
 }
 
+if (! function_exists('settingsRows')) {
+    /**
+     * key => value settings of one user/store, read once per request.
+     * Cleared automatically when a Setting is saved or deleted (AppServiceProvider).
+     */
+    function settingsRows($user_id, $store_id = null): array
+    {
+        return app(\App\Support\RequestCache::class)->remember(
+            'settings:' . $user_id . ':' . ($store_id ?? 'null'),
+            fn () => Setting::where('user_id', $user_id)
+                ->where('store_id', $store_id)
+                ->pluck('value', 'key')
+                ->toArray()
+        );
+    }
+}
+
+if (! function_exists('superAdminId')) {
+    /** Id of the platform superadmin, looked up once per request. */
+    function superAdminId(): ?int
+    {
+        $cache = app(\App\Support\RequestCache::class);
+        $id = $cache->remember('superadmin_id', fn () => User::where('type', 'superadmin')->value('id'));
+        if ($id === null) {
+            $cache->forgetPrefix('superadmin_id'); // not created yet (installer): look again next time
+        }
+
+        return $id;
+    }
+}
+
 if (! function_exists('settings')) {
     function settings($user_id = null, $store_id = null)
     {
@@ -52,8 +83,7 @@ if (! function_exists('settings')) {
                     }
                 }
             } else {
-                $user = User::where('type', 'superadmin')->first();
-                $user_id = $user ? $user->id : null;
+                $user_id = superAdminId();
             }
         }
 
@@ -61,10 +91,7 @@ if (! function_exists('settings')) {
             return collect();
         }
 
-        return Setting::where('user_id', $user_id)
-                     ->where('store_id', $store_id)
-                     ->pluck('value', 'key')
-                     ->toArray();
+        return settingsRows($user_id, $store_id);
     }
 }
 
@@ -151,8 +178,7 @@ if (! function_exists('getSetting')) {
                     $user_id = auth()->id();
                 }
             } else {
-                $user = User::where('type', 'superadmin')->first();
-                $user_id = $user ? $user->id : null;
+                $user_id = superAdminId();
             }
         }
 
@@ -165,38 +191,29 @@ if (! function_exists('getSetting')) {
         if ($store_id !== null) {
             return \App\Models\Setting::getSetting($key, $user_id, $store_id, $default);
         }
-        
-        $user = User::find($user_id);
+
+        $user = auth()->id() == $user_id ? auth()->user() : User::find($user_id);
         $settings = [];
-        
+
         // For company users, check current store settings first
         $currentStoreId = $user ? getCurrentStoreId($user) : null;
         if ($user && $user->type === 'company' && $currentStoreId) {
-            $settings = Setting::where('user_id', $user_id)
-                              ->where('store_id', $currentStoreId)
-                              ->pluck('value', 'key')
-                              ->toArray();
+            $settings = settingsRows($user_id, $currentStoreId);
         }
-        
+
         // If not found, check global settings for this user
         if (!isset($settings[$key])) {
-            $globalSettings = Setting::where('user_id', $user_id)
-                                    ->whereNull('store_id')
-                                    ->pluck('value', 'key')
-                                    ->toArray();
+            $globalSettings = settingsRows($user_id, null);
             if (isset($globalSettings[$key])) {
                 return $globalSettings[$key];
             }
         }
-        
+
         // If still not found and user is company, try superadmin settings
         if (!isset($settings[$key]) && $user && $user->type === 'company') {
-            $superAdmin = User::where('type', 'superadmin')->first();
-            if ($superAdmin) {
-                $superAdminSettings = Setting::where('user_id', $superAdmin->id)
-                                            ->whereNull('store_id')
-                                            ->pluck('value', 'key')
-                                            ->toArray();
+            $superAdminId = superAdminId();
+            if ($superAdminId) {
+                $superAdminSettings = settingsRows($superAdminId, null);
                 if (isset($superAdminSettings[$key])) {
                     return $superAdminSettings[$key];
                 }
@@ -1177,6 +1194,7 @@ if (! function_exists('createDefaultSettings')) {
         }
         
         Setting::insert($settingsData);
+        app(\App\Support\RequestCache::class)->forgetPrefix('settings:');
     }
 }
 
@@ -1332,7 +1350,12 @@ if (! function_exists('getCurrentStoreId')) {
                     $q->where('user_id', $user->id)->orWhere('user_id', $user->created_by);
                 });
             }
-            if ($storeQuery->exists()) {
+            // Checked once per request (cleared when a store is deleted, see AppServiceProvider).
+            $isValid = app(\App\Support\RequestCache::class)->remember(
+                'current_store_ok:' . $user->id . ':' . $user->current_store,
+                fn () => $storeQuery->exists()
+            );
+            if ($isValid) {
                 return $user->current_store;
             }
         }

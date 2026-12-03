@@ -38,6 +38,15 @@ class StoreConfiguration extends Model
 
     public static function getConfiguration($storeId)
     {
+        // Read once per request; cleared when a configuration is saved (AppServiceProvider).
+        return app(\App\Support\RequestCache::class)->remember(
+            'store_config:' . $storeId,
+            fn () => self::loadConfiguration($storeId)
+        );
+    }
+
+    private static function loadConfiguration($storeId)
+    {
         $configs = self::where('store_id', $storeId)->pluck('value', 'key')->toArray();
         
         $defaults = [

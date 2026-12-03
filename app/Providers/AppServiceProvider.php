@@ -18,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(\App\Services\WebhookService::class);
+        $this->app->scoped(\App\Support\RequestCache::class);
     }
 
     /**
@@ -34,6 +35,16 @@ class AppServiceProvider extends ServiceProvider
         // Register the ProductObserver (invalidates the product listing cache)
         Product::observe(ProductObserver::class);
 
+        // Settings are memoized per request (see settingsRows()); drop the copies as soon as one is written.
+        $forgetSettings = fn () => app(\App\Support\RequestCache::class)->forgetPrefix('settings:');
+        \App\Models\Setting::saved($forgetSettings);
+        \App\Models\Setting::deleted($forgetSettings);
+        $forgetStoreConfig = fn () => app(\App\Support\RequestCache::class)->forgetPrefix('store_config:');
+        \App\Models\StoreConfiguration::saved($forgetStoreConfig);
+        \App\Models\StoreConfiguration::deleted($forgetStoreConfig);
+        $forgetStoreChecks = fn () => app(\App\Support\RequestCache::class)->forgetPrefix('current_store_ok:');
+        \App\Models\Store::deleted($forgetStoreChecks);
+        \App\Models\Store::saved($forgetStoreChecks);
 
 
         // Configure dynamic storage disks

@@ -37,10 +37,7 @@ class Setting extends BaseModel
      */
     public static function getUserSettings($userId, $storeId = null)
     {
-        return self::where('user_id', $userId)
-                  ->where('store_id', $storeId)
-                  ->pluck('value', 'key')
-                  ->toArray();
+        return settingsRows($userId, $storeId);
     }
 
     /**
@@ -48,12 +45,9 @@ class Setting extends BaseModel
      */
     public static function getSetting($key, $userId, $storeId = null, $default = null)
     {
-        $setting = self::where('user_id', $userId)
-                      ->where('store_id', $storeId)
-                      ->where('key', $key)
-                      ->first();
-        
-        return $setting ? $setting->value : $default;
+        $rows = settingsRows($userId, $storeId);
+
+        return array_key_exists($key, $rows) ? $rows[$key] : $default;
     }
 
     /**

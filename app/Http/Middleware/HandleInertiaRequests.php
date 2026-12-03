@@ -62,7 +62,7 @@ class HandleInertiaRequests extends Middleware
             $settings = settings();
             // Get currency symbol
             $currencyCode = $settings['defaultCurrency'] ?? 'XOF';
-            $currency = Currency::where('code', $currencyCode)->first();
+            $currency = app(\App\Support\RequestCache::class)->remember('currency:' . $currencyCode, fn () => Currency::where('code', $currencyCode)->first());
             $currencySettings = [];
             if ($currency) {
                 $currencySettings = [
@@ -206,7 +206,9 @@ class HandleInertiaRequests extends Middleware
                 ];
             },
             'isImpersonating' => session('impersonated_by') ? true : false,
-            'ziggy' => fn(): array=> [
+            // The browser already has the route list from @routes in app.blade.php; only the
+            // first (full page / SSR) load needs it, not every click (~45 KB saved per navigation).
+            'ziggy' => $request->header('X-Inertia') ? null : fn(): array=> [
                  ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
@@ -419,7 +421,7 @@ class HandleInertiaRequests extends Middleware
             $currencyCode = $companySettings['defaultCurrency'] ?? 'XOF';
             
             // Get currency details from currencies table
-            $currency = Currency::where('code', $currencyCode)->first();
+            $currency = app(\App\Support\RequestCache::class)->remember('currency:' . $currencyCode, fn () => Currency::where('code', $currencyCode)->first());
             
             if ($currency) {
                 return [

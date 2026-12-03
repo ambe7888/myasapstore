@@ -105,8 +105,24 @@
         {!! json_encode($schemaData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
         </script>
 
+        {{-- Page loading bar (Inertia/NProgress): brand colour and thick enough to be seen.
+             Storefronts use the store's own colour, the dashboard uses the theme colour. --}}
+        @php
+            $loadingBarColor = 'var(--theme-color, #10b981)';
+            if ($resolvedStore) {
+                $storePrimary = \App\Models\StoreConfiguration::getConfiguration($resolvedStore->id)['primary_color'] ?? '';
+                if (preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $storePrimary)) {
+                    $loadingBarColor = $storePrimary;
+                }
+            }
+        @endphp
+        <style>
+            #nprogress .bar { background: {{ $loadingBarColor }} !important; height: 3px !important; }
+            #nprogress .peg { box-shadow: 0 0 10px {{ $loadingBarColor }}, 0 0 5px {{ $loadingBarColor }} !important; }
+        </style>
+
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600&display=swap" rel="stylesheet" />
         <script src="{{ asset('js/jquery.min.js') }}"></script>
 
         @routes
@@ -122,7 +138,7 @@
                 || str_starts_with($routeName, 'store.');
             $platformPixelId = '';
             if (!$isStorefront && file_exists(storage_path('installed'))) {
-                $superAdminId = \App\Models\User::where('type', 'superadmin')->value('id');
+                $superAdminId = superAdminId();
                 $platformPixelId = preg_replace('/\D/', '', (string) getSetting('platformMetaPixelId', '', $superAdminId));
             }
         @endphp

@@ -61,10 +61,15 @@ class CheckInstallation
      */
     private function needsMigration(): bool
     {
+        // Compare migration files with the migrations table (one light query)
+        // instead of running `artisan migrate:status` on every superadmin page.
         try {
-            Artisan::call('migrate:status');
-            $output = Artisan::output();
-            return strpos($output, 'Pending') !== false;
+            $files = array_map(
+                fn ($path) => basename($path, '.php'),
+                glob(database_path('migrations/*.php')) ?: []
+            );
+            $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+            return count(array_diff($files, $ran)) > 0;
         } catch (\Exception $e) {
             return false;
         }

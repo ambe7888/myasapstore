@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Head } from '@inertiajs/react';
 import Header from '@/components/store/Header';
 import storeTheme from '@/config/store-theme';
@@ -369,17 +369,23 @@ function StoreLayoutContent({
         theme={theme}
       />
       
+      {/* Theme sections are loaded on demand (config/theme-registry): the header shows
+          right away and the page appears as soon as the store's theme file has arrived. */}
       <main className="flex-grow">
-        {children}
+        <Suspense fallback={<div className="min-h-[60vh]" />}>
+          {children}
+        </Suspense>
       </main>
-      
-      {customFooter || (
-        <ThemeFooter 
-          storeName={storeName}
-          logo={logo}
-          content={content.footer}
-        />
-      )}
+
+      <Suspense fallback={null}>
+        {customFooter || (
+          <ThemeFooter
+            storeName={storeName}
+            logo={logo}
+            content={content.footer}
+          />
+        )}
+      </Suspense>
       <CustomToast />
     </div>
   );

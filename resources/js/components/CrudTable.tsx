@@ -16,8 +16,18 @@ import {
   TooltipTrigger 
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
-import * as LucidIcons from 'lucide-react';
+import {
+  ChevronDown, ChevronUp, ChevronsUpDown,
+  ArrowUp, Check, Circle, Edit, Eye, Facebook, Instagram, Key, KeyRound,
+  Link as LinkIcon, Linkedin, Lock, Trash2, Twitter, UserCheck, X,
+} from 'lucide-react';
+
+// Icons that action configs refer to by name (config/crud/*, admin pages).
+// Importing the whole lucide library here made this file ~740 KB; add a name below if a new action needs it.
+const ACTION_ICONS: Record<string, React.ElementType> = {
+  ArrowUp, Check, Edit, Eye, Facebook, Instagram, Key, KeyRound,
+  Link: LinkIcon, Linkedin, Lock, Trash2, Twitter, UserCheck, X,
+};
 import { hasPermission } from '@/utils/authorization';
 import { TableColumn, TableAction } from '@/types/crud';
 import { Link } from '@inertiajs/react';
@@ -109,7 +119,7 @@ export function CrudTable({
     return (
       <div className="flex items-center justify-end space-x-2">
         {visibleActions.map((action, index) => {
-          const IconComponent = (LucidIcons as any)[action.icon] as React.ElementType;
+          const IconComponent = ACTION_ICONS[action.icon as string] ?? Circle;
 
           // Handle link actions
           if (action.href) {

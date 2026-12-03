@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { router } from '@inertiajs/react';
 import { toast } from '@/components/custom-toast';
 
 // Set CSRF token for all requests
@@ -30,10 +31,27 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
+// Pages prefetched on hover (sidebar links) are cached for 30s. After anything is
+// saved or deleted (Inertia form or API call), drop that cache so the next click
+// shows fresh data instead of the list as it was before the change.
+const flushPrefetchAfterWrite = (method?: string) => {
+  if (method && method.toLowerCase() !== 'get') {
+    try {
+      router.flushAll();
+    } catch (e) {
+      // Ignore: router not ready yet
+    }
+  }
+};
+
 // Intercept responses to handle demo mode errors
 axios.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    flushPrefetchAfterWrite(response.config?.method);
+    return response;
+  },
   (error) => {
+    flushPrefetchAfterWrite(error.config?.method);
     if (error.response?.status === 403 && error.response?.data?.demo_mode) {
       toast.error(error.response.data.message || 'This action is disabled in demo mode.');
     }

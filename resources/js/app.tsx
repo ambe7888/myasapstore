@@ -101,26 +101,50 @@ createInertiaApp({
             );
         };
         
+        // What the providers around <App> depend on. Inertia's <App> already renders each
+        // new page by itself; re-rendering the whole tree is only needed when these change
+        // (settings saved, theme changed, login/logout), not on every click.
+        const providerSignature = (page: any) => {
+            try {
+                return JSON.stringify([
+                    page?.props?.globalSettings || {},
+                    page?.props?.superadminSettings || {},
+                    page?.props?.auth?.user || null,
+                ]);
+            } catch (e) {
+                return String(Math.random()); // unserializable: always re-render
+            }
+        };
+        let lastProviderSignature = providerSignature(props.initialPage);
+
         // Initial render
         root.render(renderApp(props));
-        
+
         // Update global page data on navigation and re-render with new settings
         router.on('navigate', (event) => {
             try {
                 (window as any).page = event.detail.page;
-                
-                // Re-initialize global settings with updated data
+
                 const updatedGlobalSettings = event.detail.page.props.globalSettings || {};
-                if (Object.keys(updatedGlobalSettings).length > 0) {
+                const signature = providerSignature(event.detail.page);
+                const providersChanged = signature !== lastProviderSignature;
+                lastProviderSignature = signature;
+
+                // Re-initialize global settings with updated data
+                if (providersChanged && Object.keys(updatedGlobalSettings).length > 0) {
                     initializeGlobalSettings(updatedGlobalSettings);
-                    
-                    // Update document title using dynamic title text
+                }
+
+                // Update document title using dynamic title text
+                if (Object.keys(updatedGlobalSettings).length > 0) {
                     const dynamicTitle = event.detail.page.props.dynamicTitleText || updatedGlobalSettings.titleText || appName;
                     document.title = dynamicTitle;
                 }
-                
-                // Re-render with updated props including globalSettings
-                root.render(renderApp({ initialPage: event.detail.page }));
+
+                // Re-render with updated props including globalSettings, only when they changed
+                if (providersChanged) {
+                    root.render(renderApp({ initialPage: event.detail.page }));
+                }
                 
                 // Force dark mode check on navigation
                 const savedTheme = localStorage.getItem('themeSettings');

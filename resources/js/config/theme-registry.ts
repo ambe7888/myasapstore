@@ -1,5 +1,11 @@
 import React from 'react';
 
+// Theme components are loaded on demand: a store only downloads its own theme
+// (before, every visitor downloaded all 10 themes, ~380 KB of JavaScript).
+// StoreLayout wraps the page and footer in <Suspense> while the theme file arrives.
+const themePart = (load: () => Promise<any>, name: string) =>
+  React.lazy(() => load().then((m) => ({ default: m[name] })));
+
 // Default components
 import HeroSection from '@/components/store/HeroSectionFixed';
 import CategorySection from '@/components/store/CategorySection';
@@ -19,124 +25,115 @@ import ProductListingPage from '@/pages/store/products';
 import HomeAccessoriesCTASection from '@/components/store/HomeAccessoriesCTASection';
 
 // Fashion components
-import { 
-  FashionHeroSection, 
-  FashionCategorySection, 
-  FashionNewsletterSection,
-  FashionFeaturedProductsSection,
-  FashionTrendingProductsSection,
-  FashionCTASection,
-  FashionBrandLogoSlider,
-  FashionBlogSection,
-  FashionFooter
-} from '@/components/store/fashion';
+const load_fashion = () => import('@/components/store/fashion');
+const FashionHeroSection = themePart(load_fashion, 'FashionHeroSection');
+const FashionCategorySection = themePart(load_fashion, 'FashionCategorySection');
+const FashionNewsletterSection = themePart(load_fashion, 'FashionNewsletterSection');
+const FashionFeaturedProductsSection = themePart(load_fashion, 'FashionFeaturedProductsSection');
+const FashionTrendingProductsSection = themePart(load_fashion, 'FashionTrendingProductsSection');
+const FashionCTASection = themePart(load_fashion, 'FashionCTASection');
+const FashionBrandLogoSlider = themePart(load_fashion, 'FashionBrandLogoSlider');
+const FashionBlogSection = themePart(load_fashion, 'FashionBlogSection');
+const FashionFooter = themePart(load_fashion, 'FashionFooter');
 
 // Electronics components
-import { 
-  ElectronicsHeroSection, 
-  ElectronicsCategorySection, 
-  ElectronicsNewsletterSection,
-  ElectronicsFeaturedProductsSection,
-  ElectronicsTrendingProductsSection,
-  ElectronicsCTASection,
-  ElectronicsBrandLogoSlider,
-  ElectronicsBlogSection,
-  ElectronicsFooter
-} from '@/components/store/electronics';
+const load_electronics = () => import('@/components/store/electronics');
+const ElectronicsHeroSection = themePart(load_electronics, 'ElectronicsHeroSection');
+const ElectronicsCategorySection = themePart(load_electronics, 'ElectronicsCategorySection');
+const ElectronicsNewsletterSection = themePart(load_electronics, 'ElectronicsNewsletterSection');
+const ElectronicsFeaturedProductsSection = themePart(load_electronics, 'ElectronicsFeaturedProductsSection');
+const ElectronicsTrendingProductsSection = themePart(load_electronics, 'ElectronicsTrendingProductsSection');
+const ElectronicsCTASection = themePart(load_electronics, 'ElectronicsCTASection');
+const ElectronicsBrandLogoSlider = themePart(load_electronics, 'ElectronicsBrandLogoSlider');
+const ElectronicsBlogSection = themePart(load_electronics, 'ElectronicsBlogSection');
+const ElectronicsFooter = themePart(load_electronics, 'ElectronicsFooter');
 
 // Beauty & Cosmetics components
-import { 
-  BeautyHeroSection, 
-  BeautyCategorySection, 
-  BeautyNewsletterSection,
-  BeautyFeaturedProductsSection,
-  BeautyTrendingProductsSection,
-  BeautyCTASection,
-  BeautyBrandLogoSlider,
-  BeautyBlogSection,
-  BeautyFooter
-} from '@/components/store/beauty-cosmetics';
+const load_beauty_cosmetics = () => import('@/components/store/beauty-cosmetics');
+const BeautyHeroSection = themePart(load_beauty_cosmetics, 'BeautyHeroSection');
+const BeautyCategorySection = themePart(load_beauty_cosmetics, 'BeautyCategorySection');
+const BeautyNewsletterSection = themePart(load_beauty_cosmetics, 'BeautyNewsletterSection');
+const BeautyFeaturedProductsSection = themePart(load_beauty_cosmetics, 'BeautyFeaturedProductsSection');
+const BeautyTrendingProductsSection = themePart(load_beauty_cosmetics, 'BeautyTrendingProductsSection');
+const BeautyCTASection = themePart(load_beauty_cosmetics, 'BeautyCTASection');
+const BeautyBrandLogoSlider = themePart(load_beauty_cosmetics, 'BeautyBrandLogoSlider');
+const BeautyBlogSection = themePart(load_beauty_cosmetics, 'BeautyBlogSection');
+const BeautyFooter = themePart(load_beauty_cosmetics, 'BeautyFooter');
 
 // Jewelry components
-import { 
-  JewelryHeroSection, 
-  JewelryCategorySection, 
-  JewelryNewsletterSection,
-  JewelryFeaturedProductsSection,
-  JewelryTrendingProductsSection,
-  JewelryCTASection,
-  JewelryBrandLogoSlider,
-  JewelryBlogSection,
-  JewelryFooter
-} from '@/components/store/jewelry';
+const load_jewelry = () => import('@/components/store/jewelry');
+const JewelryHeroSection = themePart(load_jewelry, 'JewelryHeroSection');
+const JewelryCategorySection = themePart(load_jewelry, 'JewelryCategorySection');
+const JewelryNewsletterSection = themePart(load_jewelry, 'JewelryNewsletterSection');
+const JewelryFeaturedProductsSection = themePart(load_jewelry, 'JewelryFeaturedProductsSection');
+const JewelryTrendingProductsSection = themePart(load_jewelry, 'JewelryTrendingProductsSection');
+const JewelryCTASection = themePart(load_jewelry, 'JewelryCTASection');
+const JewelryBrandLogoSlider = themePart(load_jewelry, 'JewelryBrandLogoSlider');
+const JewelryBlogSection = themePart(load_jewelry, 'JewelryBlogSection');
+const JewelryFooter = themePart(load_jewelry, 'JewelryFooter');
 
 // Watches components
-import { 
-  WatchesHeroSection, 
-  WatchesCategorySection, 
-  WatchesNewsletterSection,
-  WatchesFeaturedProductsSection,
-  WatchesTrendingProductsSection,
-  WatchesCTASection,
-  WatchesBrandLogoSlider,
-  WatchesBlogSection,
-  WatchesFooter
-} from '@/components/store/watches';
+const load_watches = () => import('@/components/store/watches');
+const WatchesHeroSection = themePart(load_watches, 'WatchesHeroSection');
+const WatchesCategorySection = themePart(load_watches, 'WatchesCategorySection');
+const WatchesNewsletterSection = themePart(load_watches, 'WatchesNewsletterSection');
+const WatchesFeaturedProductsSection = themePart(load_watches, 'WatchesFeaturedProductsSection');
+const WatchesTrendingProductsSection = themePart(load_watches, 'WatchesTrendingProductsSection');
+const WatchesCTASection = themePart(load_watches, 'WatchesCTASection');
+const WatchesBrandLogoSlider = themePart(load_watches, 'WatchesBrandLogoSlider');
+const WatchesBlogSection = themePart(load_watches, 'WatchesBlogSection');
+const WatchesFooter = themePart(load_watches, 'WatchesFooter');
 
 // Furniture & Interior components
-import { 
-  FurnitureHeroSection, 
-  FurnitureCategorySection, 
-  FurnitureNewsletterSection,
-  FurnitureFeaturedProductsSection,
-  FurnitureTrendingProductsSection,
-  FurnitureCTASection,
-  FurnitureBrandLogoSlider,
-  FurnitureBlogSection,
-  FurnitureFooter
-} from '@/components/store/furniture-interior';
+const load_furniture_interior = () => import('@/components/store/furniture-interior');
+const FurnitureHeroSection = themePart(load_furniture_interior, 'FurnitureHeroSection');
+const FurnitureCategorySection = themePart(load_furniture_interior, 'FurnitureCategorySection');
+const FurnitureNewsletterSection = themePart(load_furniture_interior, 'FurnitureNewsletterSection');
+const FurnitureFeaturedProductsSection = themePart(load_furniture_interior, 'FurnitureFeaturedProductsSection');
+const FurnitureTrendingProductsSection = themePart(load_furniture_interior, 'FurnitureTrendingProductsSection');
+const FurnitureCTASection = themePart(load_furniture_interior, 'FurnitureCTASection');
+const FurnitureBrandLogoSlider = themePart(load_furniture_interior, 'FurnitureBrandLogoSlider');
+const FurnitureBlogSection = themePart(load_furniture_interior, 'FurnitureBlogSection');
+const FurnitureFooter = themePart(load_furniture_interior, 'FurnitureFooter');
 
 // Cars & Automotive components
-import { 
-  CarsHeroSection, 
-  CarsCategorySection, 
-  CarsNewsletterSection,
-  CarsFeaturedProductsSection,
-  CarsTrendingProductsSection,
-  CarsCTASection,
-  CarsBrandLogoSlider,
-  CarsBlogSection,
-  CarsFooter
-} from '@/components/store/cars-automotive';
+const load_cars_automotive = () => import('@/components/store/cars-automotive');
+const CarsHeroSection = themePart(load_cars_automotive, 'CarsHeroSection');
+const CarsCategorySection = themePart(load_cars_automotive, 'CarsCategorySection');
+const CarsNewsletterSection = themePart(load_cars_automotive, 'CarsNewsletterSection');
+const CarsFeaturedProductsSection = themePart(load_cars_automotive, 'CarsFeaturedProductsSection');
+const CarsTrendingProductsSection = themePart(load_cars_automotive, 'CarsTrendingProductsSection');
+const CarsCTASection = themePart(load_cars_automotive, 'CarsCTASection');
+const CarsBrandLogoSlider = themePart(load_cars_automotive, 'CarsBrandLogoSlider');
+const CarsBlogSection = themePart(load_cars_automotive, 'CarsBlogSection');
+const CarsFooter = themePart(load_cars_automotive, 'CarsFooter');
 
 // Baby & Kids components
-import { 
-  BabyKidsHeroSection, 
-  BabyKidsCategorySection, 
-  BabyKidsNewsletterSection,
-  BabyKidsFeaturedProductsSection,
-  BabyKidsTrendingProductsSection,
-  BabyKidsCTASection,
-  BabyKidsBrandLogoSlider,
-  BabyKidsBlogSection,
-  BabyKidsFooter,
-  BabyKidsLoginPage,
-  BabyKidsRegisterPage,
-  BabyKidsForgotPasswordPage
-} from '@/components/store/baby-kids';
+const load_baby_kids = () => import('@/components/store/baby-kids');
+const BabyKidsHeroSection = themePart(load_baby_kids, 'BabyKidsHeroSection');
+const BabyKidsCategorySection = themePart(load_baby_kids, 'BabyKidsCategorySection');
+const BabyKidsNewsletterSection = themePart(load_baby_kids, 'BabyKidsNewsletterSection');
+const BabyKidsFeaturedProductsSection = themePart(load_baby_kids, 'BabyKidsFeaturedProductsSection');
+const BabyKidsTrendingProductsSection = themePart(load_baby_kids, 'BabyKidsTrendingProductsSection');
+const BabyKidsCTASection = themePart(load_baby_kids, 'BabyKidsCTASection');
+const BabyKidsBrandLogoSlider = themePart(load_baby_kids, 'BabyKidsBrandLogoSlider');
+const BabyKidsBlogSection = themePart(load_baby_kids, 'BabyKidsBlogSection');
+const BabyKidsFooter = themePart(load_baby_kids, 'BabyKidsFooter');
+const BabyKidsLoginPage = themePart(load_baby_kids, 'BabyKidsLoginPage');
+const BabyKidsRegisterPage = themePart(load_baby_kids, 'BabyKidsRegisterPage');
+const BabyKidsForgotPasswordPage = themePart(load_baby_kids, 'BabyKidsForgotPasswordPage');
 
 // Perfume & Fragrances components
-import { 
-  PerfumeHeroSection, 
-  PerfumeCategorySection, 
-  PerfumeNewsletterSection,
-  PerfumeFeaturedProductsSection,
-  PerfumeTrendingProductsSection,
-  PerfumeCTASection,
-  PerfumeBrandLogoSlider,
-  PerfumeBlogSection,
-  PerfumeFooter
-} from '@/components/store/perfume-fragrances';
+const load_perfume_fragrances = () => import('@/components/store/perfume-fragrances');
+const PerfumeHeroSection = themePart(load_perfume_fragrances, 'PerfumeHeroSection');
+const PerfumeCategorySection = themePart(load_perfume_fragrances, 'PerfumeCategorySection');
+const PerfumeNewsletterSection = themePart(load_perfume_fragrances, 'PerfumeNewsletterSection');
+const PerfumeFeaturedProductsSection = themePart(load_perfume_fragrances, 'PerfumeFeaturedProductsSection');
+const PerfumeTrendingProductsSection = themePart(load_perfume_fragrances, 'PerfumeTrendingProductsSection');
+const PerfumeCTASection = themePart(load_perfume_fragrances, 'PerfumeCTASection');
+const PerfumeBrandLogoSlider = themePart(load_perfume_fragrances, 'PerfumeBrandLogoSlider');
+const PerfumeBlogSection = themePart(load_perfume_fragrances, 'PerfumeBlogSection');
+const PerfumeFooter = themePart(load_perfume_fragrances, 'PerfumeFooter');
 
 export interface ThemeComponents {
   HeroSection: React.ComponentType<any>;

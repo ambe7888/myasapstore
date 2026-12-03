@@ -84,7 +84,8 @@ class StoreSetupController extends Controller
                 'id'    => $store->id,
                 'name'  => $store->name,
                 'slug'  => $store->slug,
-                'phone' => $store->phone,
+                // Pre-fill with the number typed at signup (stores created before the fix have no phone).
+                'phone' => $store->phone ?: $user->phone,
                 'theme' => $store->theme,
                 'logo'  => $config['logo'] ?? '',
             ],

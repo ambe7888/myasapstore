@@ -20,6 +20,7 @@ class Store extends BaseModel
         'enable_custom_domain',
         'enable_custom_subdomain',
         'email',
+        'phone', // filled from the seller's signup number when the store is created
         // PWA Settings
         'enable_pwa',
         'pwa_name',

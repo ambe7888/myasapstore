@@ -458,7 +458,7 @@ export default function ProductDetail({
                       <span className="text-2xl font-bold text-primary">{formatCurrency(product.sale_price || 0, storeSettings, currencies)}</span>
                       <span className="text-gray-500 text-lg line-through ml-3">{formatCurrency(product.price, storeSettings, currencies)}</span>
                       <span className="ml-3 bg-primary/10 text-primary text-sm px-2 py-1 rounded">
-                        {Math.round(((product.price - (product.sale_price || 0)) / product.price) * 100)}% OFF
+                        -{Math.round(((product.price - (product.sale_price || 0)) / product.price) * 100)}%
                       </span>
                     </div>
                   ) : (

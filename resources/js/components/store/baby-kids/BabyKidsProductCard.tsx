@@ -79,7 +79,7 @@ export default function BabyKidsProductCard({ product, storeSettings, currencies
             {/* Discount Badge */}
             {product.sale_price && (
               <div className="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
-                {Math.round(((product.price - product.sale_price) / product.price) * 100)}% OFF
+                -{Math.round(((product.price - product.sale_price) / product.price) * 100)}%
               </div>
             )}
             

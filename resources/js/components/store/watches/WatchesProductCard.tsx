@@ -77,7 +77,7 @@ export default function WatchesProductCard({ product, store, storeSettings = {},
         {/* Discount Badge */}
         {hasDiscount && (
           <div className="absolute top-4 left-4 bg-amber-500 text-slate-900 px-3 py-1 text-xs font-medium tracking-wider uppercase">
-            -{discountPercentage}% OFF
+            -{discountPercentage}%
           </div>
         )}
 

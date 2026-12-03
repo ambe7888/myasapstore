@@ -595,7 +595,7 @@ export default function JewelryProducts({
                                       <span className="text-3xl font-medium text-neutral-900">{formatCurrency(product.sale_price, storeSettings, currencies)}</span>
                                       <span className="text-lg text-neutral-500 line-through ml-3">{formatCurrency(product.price, storeSettings, currencies)}</span>
                                       <span className="ml-3 bg-red-100 text-red-700 text-xs font-medium px-2 py-1 uppercase">
-                                        {Math.round(((product.price - product.sale_price) / product.price) * 100)}% OFF
+                                        -{Math.round(((product.price - product.sale_price) / product.price) * 100)}%
                                       </span>
                                     </>
                                   ) : (

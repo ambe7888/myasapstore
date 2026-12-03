@@ -596,7 +596,7 @@ export default function WatchesProducts({
                                       <span className="text-2xl font-light text-slate-900">{formatCurrency(product.sale_price, storeSettings, currencies)}</span>
                                       <span className="text-lg text-slate-500 line-through ml-3 font-light">{formatCurrency(product.price, storeSettings, currencies)}</span>
                                       <span className="ml-3 bg-amber-100 text-amber-800 text-xs font-medium px-2 py-1 uppercase tracking-wider">
-                                        {Math.round(((product.price - product.sale_price) / product.price) * 100)}% OFF
+                                        -{Math.round(((product.price - product.sale_price) / product.price) * 100)}%
                                       </span>
                                     </>
                                   ) : (

@@ -41,11 +41,14 @@ function StoreLayoutContent({
   userName,
   customPages,
   customFooter,
-  theme,
+  theme: themeProp,
   store
 }: Omit<StoreLayoutProps, 'storeId' | 'storeContent'> & { store?: any }) {
   const { props } = usePage<any>();
   const activeStore = store || props.store;
+  // Many store pages do not pass `theme`; fall back to the store's own theme so its
+  // components and its custom colour (primary_color) apply on every page.
+  const theme: string | undefined = themeProp || activeStore?.theme || props.theme;
 
   // Set store-specific favicon
   useStoreFavicon();
@@ -148,6 +151,13 @@ function StoreLayoutContent({
     }
     if (store?.button_radius) {
       cssContent += `.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: var(--radius) !important; }`;
+    }
+    if (store?.show_add_to_cart_button === false) {
+      // "Order button only" stores: the hidden Add to cart leaves an empty slot next to
+      // the order button (let it take the full width), and the cart stays empty, so
+      // the header cart icon only confuses customers.
+      cssContent += `.flex-1:empty { display: none !important; }`;
+      cssContent += `header a[href$="/cart"] { display: none !important; }`;
     }
     if (content.show_sections?.breadcrumb === false) {
       cssContent += `.store-breadcrumb { display: none !important; }`;
@@ -330,6 +340,8 @@ function StoreLayoutContent({
     activeStore?.button_radius,
     activeStore?.button_color_add_to_cart,
     activeStore?.button_color_buy_now,
+    activeStore?.show_add_to_cart_button,
+    theme,
     activeStore?.text_button_color,
     activeStore?.text_title_color,
     activeStore?.site_bg_color
@@ -403,11 +415,14 @@ export default function StoreLayout({
   storeId = 1,
   storeContent = {},
   customFooter,
-  theme = 'default',
+  theme: themeProp,
   store
 }: StoreLayoutProps) {
   const { props } = usePage<any>();
   const activeStore = store || props.store;
+  // Many store pages do not pass `theme`; fall back to the store's own theme so its
+  // components and its custom colour (primary_color) apply on every page.
+  const theme: string = themeProp || activeStore?.theme || props.theme || 'default';
   const activeStoreId = activeStore?.id || storeId;
 
   return (

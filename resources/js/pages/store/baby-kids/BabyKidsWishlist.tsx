@@ -149,7 +149,7 @@ function BabyKidsWishlistContent({
                             {/* Discount Badge */}
                             {item.sale_price && (
                               <div className="absolute top-3 left-3 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold">
-                                {Math.round(((item.price - item.sale_price) / item.price) * 100)}% OFF
+                                -{Math.round(((item.price - item.sale_price) / item.price) * 100)}%
                               </div>
                             )}
                           </div>

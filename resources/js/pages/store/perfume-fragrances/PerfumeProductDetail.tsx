@@ -278,7 +278,7 @@ function PerfumeProductDetailContent({
                         {formatCurrency(product.price, storeSettings, currencies)}
                       </span>
                       <span className="bg-red-100 text-red-700 px-3 py-1 text-sm font-medium rounded-full">
-                        -{discountPercentage}% OFF
+                        -{discountPercentage}%
                       </span>
                     </>
                   ) : (

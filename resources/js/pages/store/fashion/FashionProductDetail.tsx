@@ -274,7 +274,7 @@ function FashionProductDetail({
                           <span className="text-3xl font-light">{formatCurrency(product.sale_price!, storeSettings, currencies)}</span>
                           <span className="text-xl text-gray-500 line-through font-light">{formatCurrency(product.price, storeSettings, currencies)}</span>
                           <span className="bg-black text-white px-3 py-1 text-xs font-medium tracking-wider uppercase">
-                            -{discountPercentage}% OFF
+                            -{discountPercentage}%
                           </span>
                         </>
                       ) : (

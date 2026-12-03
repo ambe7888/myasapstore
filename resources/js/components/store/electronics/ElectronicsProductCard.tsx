@@ -98,7 +98,7 @@ export default function ElectronicsProductCard({
           <div className="absolute top-4 left-4">
             <div className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center">
               <Zap className="w-3 h-3 mr-1" />
-              {discountPercentage}% OFF
+              -{discountPercentage}%
             </div>
           </div>
         )}

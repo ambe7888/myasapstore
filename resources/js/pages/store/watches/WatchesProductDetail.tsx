@@ -247,7 +247,7 @@ function WatchesProductDetail({
                           <div className="text-2xl font-light text-slate-900">{formatCurrency(product.sale_price!, storeSettings, currencies)}</div>
                           <div className="text-sm text-slate-500 line-through">{formatCurrency(product.price, storeSettings, currencies)}</div>
                           <div className="bg-amber-500 text-slate-900 px-2 py-1 text-xs font-medium tracking-wider uppercase mt-1">
-                            -{discountPercentage}% OFF
+                            -{discountPercentage}%
                           </div>
                         </div>
                       ) : (

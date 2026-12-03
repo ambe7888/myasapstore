@@ -67,7 +67,7 @@ export default function BeautyProductCard({ product, storeSettings, currencies }
       <div className="absolute top-4 left-4 z-20 flex flex-col gap-2">
         {hasDiscount && (
           <div className="bg-rose-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-sm">
-            -{discountPercentage}% OFF
+            -{discountPercentage}%
           </div>
         )}
         {hasVariants && (props as any).store?.show_variant_badge !== false && (
@@ -113,7 +113,8 @@ export default function BeautyProductCard({ product, storeSettings, currencies }
         {/* Overlay */}
         <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
         
-        {/* Floating Action Button */}
+        {/* Floating Action Button (hidden when the store shows the order button only) */}
+        {store?.show_add_to_cart_button !== false && (
         <div className={`absolute bottom-4 left-1/2 transform -translate-x-1/2 transition-all duration-500 ${isHovered ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
           <button 
             onClick={async (e) => {
@@ -135,6 +136,7 @@ export default function BeautyProductCard({ product, storeSettings, currencies }
             Ajouter au panier
           </button>
         </div>
+        )}
       </div>
 
       {/* Product Info with Modern Typography */}

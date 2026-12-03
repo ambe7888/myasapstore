@@ -60,10 +60,10 @@ export default function BeautyBrandLogoSlider({ content }: BeautyBrandLogoSlider
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mt-16">
           {(content?.stats || [
-            { number: '50K+', label: 'Happy Customers' },
+            { number: '50K+', label: "Clients satisfaits" },
             { number: '200+', label: "Nos marques" },
             { number: '5K+', label: "Produits" },
-            { number: '98%', label: 'Satisfaction Rate' }
+            { number: '98%', label: "Taux de satisfaction" }
           ]).map((stat, index) => (
             <div key={index} className="text-center">
               <div className="text-3xl font-light text-rose-600 mb-2">{stat.number}</div>

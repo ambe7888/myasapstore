@@ -70,7 +70,7 @@ export default function CarsProductCard({ product, storeSettings = {}, currencie
           )}
           {hasDiscount && (
             <span className="bg-red-600 text-white px-3 py-1 text-xs font-bold tracking-wider uppercase">
-              -{discountPercentage}% OFF
+              -{discountPercentage}%
             </span>
           )}
           {!isInStock && (

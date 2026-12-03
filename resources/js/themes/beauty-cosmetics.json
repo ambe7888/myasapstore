@@ -1,11 +1,11 @@
 {
     "header": {
         "welcome_text": {
-            "value": "Livraison gratuite disponible",
+            "value": "Livraison à domicile disponible",
             "type": "text"
         },
         "phone_text": {
-            "value": "Service Client : +33 1 00 00 00 00",
+            "value": "Service client à votre écoute",
             "type": "text"
         },
         "show_welcome": {
@@ -43,20 +43,20 @@
             "type": "text"
         },
         "secondary_button_link": {
-            "value": "\/beauty-guide",
+            "value": "/beauty-guide",
             "type": "text"
         },
         "image": {
-            "value": "\/storage\/media\/12\/home-banner-beauty-cosmetics.png",
+            "value": "/storage/media/12/home-banner-beauty-cosmetics.png",
             "type": "image"
         },
         "floating_card": {
             "title": {
-                "value": "Loved by 50K+",
+                "value": "Apprécié par nos clients",
                 "type": "text"
             },
             "subtitle": {
-                "value": "Beauty enthusiasts",
+                "value": "Des clients satisfaits",
                 "type": "text"
             }
         },
@@ -64,17 +64,17 @@
             {
                 "icon": "sparkles",
                 "title": "Beauté propre",
-                "description": "Cruelty-free & natural ingredients"
+                "description": "Des ingrédients choisis avec soin"
             },
             {
                 "icon": "heart",
-                "title": "Skin-First",
-                "description": "Dermatologist tested formulas"
+                "title": "Votre peau d'abord",
+                "description": "Des formules douces pour la peau"
             },
             {
                 "icon": "shield",
-                "title": "Safe & Pure",
-                "description": "No harmful chemicals"
+                "title": "Sûr et pur",
+                "description": "Une sélection soignée"
             }
         ]
     },
@@ -108,7 +108,7 @@
             "type": "textarea"
         },
         "highlight_text": {
-            "value": "💄 Get 15% off your first order!",
+            "value": "💄 Des offres réservées à nos abonnés",
             "type": "text"
         },
         "placeholder_text": {
@@ -123,18 +123,18 @@
             "value": [
                 {
                     "icon": "🎁",
-                    "title": "Exclusive Offers",
-                    "description": "Member-only discounts & early access"
+                    "title": "Offres exclusives",
+                    "description": "Réductions réservées aux abonnés et accès en avant-première"
                 },
                 {
                     "icon": "✨",
-                    "title": "Beauty Tips",
-                    "description": "Weekly tutorials & expert advice"
+                    "title": "Conseils beauté",
+                    "description": "Astuces et conseils pour votre routine"
                 },
                 {
                     "icon": "💌",
                     "title": "Nouveautés",
-                    "description": "First to know about latest products"
+                    "description": "Soyez informé(e) en premier de nos nouveautés"
                 }
             ],
             "type": "array"
@@ -145,22 +145,22 @@
             {
                 "icon": "user-check",
                 "title": "Livraison rapide",
-                "subtitle": "Chez vous sous 48-72h"
+                "subtitle": "Livrée chez vous"
             },
             {
                 "icon": "calendar",
-                "title": "Retours faciles",
-                "subtitle": "Échanges sous 30 jours"
+                "title": "Service client",
+                "subtitle": "À votre écoute"
             },
             {
                 "icon": "gift",
-                "title": "Paiement sécurisé",
-                "subtitle": "Transactions cryptées"
+                "title": "Paiement à la livraison",
+                "subtitle": "Vous payez à la réception"
             },
             {
                 "icon": "star",
                 "title": "Qualité garantie",
-                "subtitle": "Matériaux premium"
+                "subtitle": "Produits sélectionnés avec soin"
             }
         ],
         "type": "array"
@@ -179,27 +179,27 @@
         "logos": {
             "value": [
                 {
-                    "image": "\/storage\/media\/13\/brand-logo-beauty-1.png",
+                    "image": "/storage/media/13/brand-logo-beauty-1.png",
                     "name": "Partenaire 1"
                 },
                 {
-                    "image": "\/storage\/media\/14\/brand-logo-beauty-2.png",
+                    "image": "/storage/media/14/brand-logo-beauty-2.png",
                     "name": "Partenaire 2"
                 },
                 {
-                    "image": "\/storage\/media\/15\/brand-logo-beauty-3.png",
+                    "image": "/storage/media/15/brand-logo-beauty-3.png",
                     "name": "Partenaire 3"
                 },
                 {
-                    "image": "\/storage\/media\/16\/brand-logo-beauty-4.png",
+                    "image": "/storage/media/16/brand-logo-beauty-4.png",
                     "name": "Partenaire 4"
                 },
                 {
-                    "image": "\/storage\/media\/17\/brand-logo-beauty-5.png",
+                    "image": "/storage/media/17/brand-logo-beauty-5.png",
                     "name": "Partenaire 5"
                 },
                 {
-                    "image": "\/storage\/media\/18\/brand-logo-beauty-6.png",
+                    "image": "/storage/media/18/brand-logo-beauty-6.png",
                     "name": "Partenaire 6"
                 }
             ],
@@ -209,19 +209,19 @@
             "value": [
                 {
                     "number": "50K+",
-                    "label": "Happy Customers"
+                    "label": "Clients satisfaits"
                 },
                 {
                     "number": "200+",
-                    "label": "Beauty Brands"
+                    "label": "Marques"
                 },
                 {
                     "number": "5K+",
-                    "label": "Products"
+                    "label": "Produits"
                 },
                 {
                     "number": "98%",
-                    "label": "Satisfaction Rate"
+                    "label": "Taux de satisfaction"
                 }
             ],
             "type": "array"
@@ -239,7 +239,7 @@
     },
     "footer": {
         "description": {
-            "value": "Your trusted beauty destination for premium skincare, makeup, and wellness products. Celebrating natural beauty and self-care.",
+            "value": "Votre boutique beauté de confiance : soins de la peau, maquillage et bien-être, pour sublimer votre beauté naturelle.",
             "type": "textarea"
         },
         "menu1": {
@@ -250,11 +250,11 @@
             "links": {
                 "value": [
                     {
-                        "name": "Beauty Consultation",
+                        "name": "Conseils beauté",
                         "href": "#"
                     },
                     {
-                        "name": "Shipping & Returns",
+                        "name": "Livraison et retours",
                         "href": "#"
                     },
                     {
@@ -262,7 +262,7 @@
                         "href": "#"
                     },
                     {
-                        "name": "Ingredient Guide",
+                        "name": "Nos ingrédients",
                         "href": "#"
                     }
                 ],
@@ -271,7 +271,7 @@
         },
         "menu2": {
             "title": {
-                "value": "Company",
+                "value": "La boutique",
                 "type": "text"
             },
             "links": {
@@ -281,11 +281,11 @@
                         "href": "#"
                     },
                     {
-                        "name": "Careers",
+                        "name": "Nous rejoindre",
                         "href": "#"
                     },
                     {
-                        "name": "Press",
+                        "name": "Presse",
                         "href": "#"
                     },
                     {
@@ -298,15 +298,15 @@
         },
         "contact": {
             "address": {
-                "value": "456 Beauty Boulevard, Wellness District, CA 90210",
+                "value": "Livraison à domicile",
                 "type": "textarea"
             },
             "phone": {
-                "value": "+1 (555) 239-8847",
+                "value": "Service client à votre écoute",
                 "type": "text"
             },
             "email": {
-                "value": "hello@beautystore.com",
+                "value": "contact@votreboutique.com",
                 "type": "email"
             }
         },

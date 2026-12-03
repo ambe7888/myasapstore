@@ -150,8 +150,8 @@ function BeautyNewsletterSection({ content }: BeautyNewsletterSectionProps) {
               {/* Benefits */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
                 {(content?.benefits || [
-                  { icon: '🎁', title: "Offres exclusives", description: 'Member-only discounts & early access' },
-                  { icon: '✨', title: 'Beauty Tips', description: 'Weekly tutorials & expert advice' },
+                  { icon: '🎁', title: "Offres exclusives", description: "Réductions réservées aux abonnés et accès en avant-première" },
+                  { icon: '✨', title: "Conseils beauté", description: "Astuces et conseils pour votre routine" },
                   { icon: '💌', title: "Nouveautés", description: "Soyez informé de nos nouveautés" }
                 ]).map((benefit, index) => (
                   <div key={index} className="flex flex-col items-center text-center">

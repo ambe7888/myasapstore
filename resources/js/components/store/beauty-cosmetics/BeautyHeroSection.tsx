@@ -57,7 +57,7 @@ export default function BeautyHeroSection({ content }: BeautyHeroSectionProps) {
                 href={formatCustomLink(content?.secondary_button_link, store, '/beauty-guide')}
                 className="group border-2 border-rose-600 text-rose-600 px-8 py-4 rounded-full font-medium hover:bg-rose-600 hover:text-white transition-all duration-300 inline-flex items-center justify-center"
               >
-                <span>{content?.secondary_button_text || 'Beauty Guide'}</span>
+                <span>{content?.secondary_button_text || "En savoir plus"}</span>
               </a>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default function BeautyHeroSection({ content }: BeautyHeroSectionProps) {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900">{content?.floating_card?.title?.value || content?.floating_card?.title || "Apprécié par de nombreux clients"}</p>
-                  <p className="text-xs text-gray-500">{content?.floating_card?.subtitle?.value || content?.floating_card?.subtitle || 'Beauty enthusiasts'}</p>
+                  <p className="text-xs text-gray-500">{content?.floating_card?.subtitle?.value || content?.floating_card?.subtitle || "Des clients satisfaits"}</p>
                 </div>
               </div>
             </div>
@@ -100,9 +100,9 @@ export default function BeautyHeroSection({ content }: BeautyHeroSectionProps) {
         {/* Info Boxes */}
         <div className={`mt-20 grid grid-cols-1 md:grid-cols-3 gap-8 transition-all duration-1000 delay-1000 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
           {(content?.info_boxes || [
-            { icon: 'sparkles', title: 'Clean Beauty', description: "Produits de qualité" },
-            { icon: 'heart', title: 'Skin-First', description: 'Dermatologist tested formulas' },
-            { icon: 'shield', title: 'Safe & Pure', description: "Sélection soignée" }
+            { icon: 'sparkles', title: "Beauté propre", description: "Produits de qualité" },
+            { icon: 'heart', title: "Votre peau d'abord", description: "Des formules douces pour la peau" },
+            { icon: 'shield', title: "Sûr et pur", description: "Sélection soignée" }
           ]).map((box, index) => (
             <div key={index} className="flex items-center space-x-4 p-6 bg-white rounded-2xl shadow-sm">
               <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center flex-shrink-0">

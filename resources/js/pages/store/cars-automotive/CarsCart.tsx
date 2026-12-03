@@ -127,7 +127,7 @@ function CarsCartContent({
                           />
                           {item.sale_price && item.sale_price < item.price && (
                             <div className="absolute top-3 left-3 bg-red-600 text-white px-3 py-1 text-xs font-bold">
-                              -{Math.round(((item.price - item.sale_price) / item.price) * 100)}% OFF
+                              -{Math.round(((item.price - item.sale_price) / item.price) * 100)}%
                             </div>
                           )}
                           <div className="absolute top-3 right-3 bg-black text-white px-2 py-1 text-xs font-bold">

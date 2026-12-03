@@ -336,7 +336,7 @@ function CarsProductDetailInner({
                     />
                     {hasDiscount && (
                       <div className="absolute top-4 left-4 bg-red-600 text-white px-4 py-2 font-black text-sm">
-                        -{discountPercentage}% OFF
+                        -{discountPercentage}%
                       </div>
                     )}
                     <div className="absolute bottom-4 right-4 bg-black text-white px-3 py-1 text-xs font-bold">

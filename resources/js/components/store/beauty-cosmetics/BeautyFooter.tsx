@@ -73,10 +73,10 @@ export default function BeautyFooter({ storeName = 'Beauty Store', logo, content
             </h4>
             <ul className="space-y-3">
               {(footerContent?.menu1?.links?.value || footerContent?.menu1?.links || [
-                { name: 'Beauty Consultation', href: '/consultation' },
-                { name: 'Shipping & Returns', href: '/shipping' },
+                { name: "Conseils beauté", href: '/consultation' },
+                { name: "Livraison et retours", href: '/shipping' },
                 { name: "Nous contacter", href: '/contact' },
-                { name: 'Ingredient Guide', href: '/ingredients' }
+                { name: "Nos ingrédients", href: '/ingredients' }
               ]).map((link, index) => (
                 <li key={index}>
                   <a 
@@ -93,13 +93,13 @@ export default function BeautyFooter({ storeName = 'Beauty Store', logo, content
           {/* Company */}
           <div>
             <h4 className="text-lg font-semibold mb-6 text-rose-400">
-              {footerContent?.menu2?.title?.value || footerContent?.menu2?.title || 'Company'}
+              {footerContent?.menu2?.title?.value || footerContent?.menu2?.title || "La boutique"}
             </h4>
             <ul className="space-y-3">
               {(footerContent?.menu2?.links?.value || footerContent?.menu2?.links || [
                 { name: "À propos", href: '/about' },
-                { name: 'Careers', href: '/careers' },
-                { name: 'Press', href: '/press' },
+                { name: "Nous rejoindre", href: '/careers' },
+                { name: "Presse", href: '/press' },
                 { name: "Politique de confidentialité", href: '/privacy' }
               ]).map((link, index) => (
                 <li key={index}>
@@ -123,7 +123,7 @@ export default function BeautyFooter({ storeName = 'Beauty Store', logo, content
                   <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                 </svg>
                 <p className="text-gray-300 text-sm leading-relaxed">
-                  {footerContent?.contact?.address?.value || footerContent?.contact?.address || '456 Beauty Boulevard, Wellness District, CA 90210'}
+                  {footerContent?.contact?.address?.value || footerContent?.contact?.address || "Livraison à domicile"}
                 </p>
               </div>
               
@@ -132,7 +132,7 @@ export default function BeautyFooter({ storeName = 'Beauty Store', logo, content
                   <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
                 </svg>
                 <p className="text-gray-300 text-sm">
-                  {footerContent?.contact?.phone?.value || footerContent?.contact?.phone || '+1 (555) 239-8847'}
+                  {footerContent?.contact?.phone?.value || footerContent?.contact?.phone || "Service client à votre écoute"}
                 </p>
               </div>
               
@@ -142,7 +142,7 @@ export default function BeautyFooter({ storeName = 'Beauty Store', logo, content
                   <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                 </svg>
                 <p className="text-gray-300 text-sm">
-                  {footerContent?.contact?.email?.value || footerContent?.contact?.email || 'hello@beautystore.com'}
+                  {footerContent?.contact?.email?.value || footerContent?.contact?.email || "contact@votreboutique.com"}
                 </p>
               </div>
             </div>

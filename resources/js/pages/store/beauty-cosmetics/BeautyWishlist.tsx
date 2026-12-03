@@ -134,14 +134,24 @@ function BeautyWishlistContent({
                         )}
                       </div>
                       
-                      <button 
-                        onClick={() => handleAddToCart(item)}
-                        disabled={cartLoading || item.stock <= 0}
-                        className={`flex items-center gap-2 bg-rose-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-rose-700 transition-colors ${cartLoading || item.stock <= 0 ? 'cursor-not-allowed opacity-50' : ''}`}
-                      >
-                        <ShoppingCart className="h-4 w-4" />
-                        <span>Ajouter au panier</span>
-                      </button>
+                      {store?.show_add_to_cart_button === false ? (
+                        // "Order button only" store: send the customer to the product page to order.
+                        <Link
+                          href={generateStoreUrl('store.product', store, { id: item.product_id || item.id })}
+                          className="flex items-center gap-2 bg-rose-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-rose-700 transition-colors"
+                        >
+                          <span>{store?.button_text_buy_now || 'Commander'}</span>
+                        </Link>
+                      ) : (
+                        <button
+                          onClick={() => handleAddToCart(item)}
+                          disabled={cartLoading || item.stock <= 0}
+                          className={`flex items-center gap-2 bg-rose-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-rose-700 transition-colors ${cartLoading || item.stock <= 0 ? 'cursor-not-allowed opacity-50' : ''}`}
+                        >
+                          <ShoppingCart className="h-4 w-4" />
+                          <span>Ajouter au panier</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -604,7 +604,7 @@ export default function ElectronicsProducts({
                                       <span className="text-2xl font-bold text-blue-600">{formatCurrency(product.sale_price, storeSettings, currencies)}</span>
                                       <span className="text-lg text-gray-500 line-through ml-3">{formatCurrency(product.price, storeSettings, currencies)}</span>
                                       <span className="ml-3 bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded-full">
-                                        {Math.round(((product.price - product.sale_price) / product.price) * 100)}% OFF
+                                        -{Math.round(((product.price - product.sale_price) / product.price) * 100)}%
                                       </span>
                                     </>
                                   ) : (

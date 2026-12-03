@@ -4,6 +4,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { PlanExpiryBanner } from '@/components/plan-expiry-banner';
+import { MobileAppBanner } from '@/components/mobile-app-banner';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren } from 'react';
 
@@ -14,6 +15,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: PropsWi
             <AppContent variant="sidebar" className="pb-16 md:pb-0">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <PlanExpiryBanner />
+                <MobileAppBanner />
                 {children}
             </AppContent>
             <MobileBottomNav />

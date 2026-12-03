@@ -205,6 +205,18 @@ class HandleInertiaRequests extends Middleware
                     'isActive' => (bool) $billingUser->plan_is_active,
                 ];
             },
+            // Published seller app, for the "app available" banner and menu entry (sellers only).
+            'mobileApp' => function () use ($request) {
+                $user = $request->user();
+                if (!$user || $user->type !== 'company' || !file_exists(storage_path('installed'))) {
+                    return null;
+                }
+                $app = mobileAppInfo();
+
+                return $app['enabled']
+                    ? ['version_name' => $app['version_name'], 'version_code' => $app['version_code']]
+                    : null;
+            },
             'isImpersonating' => session('impersonated_by') ? true : false,
             // The browser already has the route list from @routes in app.blade.php; only the
             // first (full page / SSR) load needs it, not every click (~45 KB saved per navigation).

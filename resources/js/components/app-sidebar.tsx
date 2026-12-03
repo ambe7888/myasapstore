@@ -19,7 +19,7 @@ import { hasPermission } from '@/utils/authorization';
 
 export function AppSidebar() {
     const { t } = useTranslation();
-    const { auth } = usePage().props as any;
+    const { auth, mobileApp } = usePage().props as any;
     const userRole = auth.user?.type || auth.user?.role;
     const permissions = auth?.permissions || [];
     const stores = auth.user?.stores || [];
@@ -142,6 +142,11 @@ export function AppSidebar() {
             title: t('Referral Program'),
             href: route('referral.index'),
             icon: Gift,
+        },
+        {
+            title: 'Application mobile',
+            href: route('mobile-app.index'),
+            icon: Smartphone,
         },
         {
             title: t('Settings'),
@@ -427,6 +432,15 @@ export function AppSidebar() {
                 title: t('Referral Program'),
                 href: route('referral.index'),
                 icon: Gift,
+            });
+        }
+
+        // Seller mobile app (shown once the superadmin has published it)
+        if (userRole === 'company' && mobileApp) {
+            items.push({
+                title: 'Application mobile',
+                href: route('mobile-app.index'),
+                icon: Smartphone,
             });
         }
 

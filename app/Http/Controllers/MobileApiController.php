@@ -276,6 +276,19 @@ class MobileApiController extends Controller
     /** Public: lets the app know if a newer APK is published (public/app/latest.json + the .apk beside it). */
     public function appVersion()
     {
+        // Published from the dashboard (/mobile-app, superadmin).
+        $app = mobileAppInfo();
+        if ($app['enabled'] && $app['version_code'] > 0) {
+            return response()->json([
+                'version_code' => $app['version_code'],
+                'version_name' => $app['version_name'],
+                'notes' => $app['notes'],
+                'apk_url' => $app['apk_url'],
+                'force' => $app['force'],
+            ]);
+        }
+
+        // Legacy: metadata file uploaded by hand next to the APK.
         $file = public_path('app/latest.json');
         $meta = is_file($file) ? json_decode(file_get_contents($file), true) : null;
         if (!$meta || empty($meta['version_code'])) {

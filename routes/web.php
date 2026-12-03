@@ -812,6 +812,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Language update route (Public)
 Route::post('user/language', [\App\Http\Controllers\UserLanguageController::class, 'update'])->name('user.language.update');
 
+// Seller mobile app: superadmin publishes the APK, sellers download it (page + public link for the QR code)
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('mobile-app', [\App\Http\Controllers\MobileAppController::class, 'index'])->name('mobile-app.index');
+    Route::post('mobile-app', [\App\Http\Controllers\MobileAppController::class, 'update'])->name('mobile-app.update');
+});
+Route::get('mobile-app/download', [\App\Http\Controllers\MobileAppController::class, 'download'])->name('mobile-app.download');
+
 require __DIR__ . '/settings.php';
 require __DIR__ . '/auth.php';
 

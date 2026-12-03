@@ -63,6 +63,38 @@ if (! function_exists('superAdminId')) {
     }
 }
 
+if (! function_exists('mobileAppInfo')) {
+    /**
+     * The published seller mobile app (Android APK), as set by the superadmin on /mobile-app.
+     * The APK lives in storage/app/public/mobile-app (kept across cPanel deploys) or at an external URL.
+     */
+    function mobileAppInfo(): array
+    {
+        $superAdminId = superAdminId();
+        $s = $superAdminId ? settingsRows($superAdminId, null) : [];
+        $isOn = fn ($v) => in_array($v, ['1', 'true', 1, true], true);
+
+        $apkPath = $s['mobile_app_apk_path'] ?? '';
+        $externalUrl = $s['mobile_app_external_url'] ?? '';
+        $apkUrl = $apkPath ? asset('storage/' . $apkPath) : $externalUrl;
+
+        return [
+            'enabled' => $isOn($s['mobile_app_enabled'] ?? '0') && $apkUrl !== '',
+            'version_name' => $s['mobile_app_version_name'] ?? '',
+            'version_code' => (int) ($s['mobile_app_version_code'] ?? 0),
+            'notes' => array_values(array_filter(array_map('trim', explode("\n", (string) ($s['mobile_app_notes'] ?? ''))))),
+            'force' => $isOn($s['mobile_app_force'] ?? '0'),
+            'apk_path' => $apkPath,
+            'external_url' => $externalUrl,
+            'apk_url' => $apkUrl, // direct file, used by the app's own updater
+            'download_url' => route('mobile-app.download'), // stable public link (counts downloads)
+            'size_mb' => isset($s['mobile_app_size']) ? round(((int) $s['mobile_app_size']) / 1048576, 1) : null,
+            'released_at' => $s['mobile_app_released_at'] ?? null,
+            'downloads' => (int) ($s['mobile_app_downloads'] ?? 0),
+        ];
+    }
+}
+
 if (! function_exists('settings')) {
     function settings($user_id = null, $store_id = null)
     {

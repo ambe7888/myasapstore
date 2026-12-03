@@ -26,6 +26,11 @@
     RewriteRule ^([^/]+\.config\.js|artisan)$ - [F,L]
     RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 
+    # Theme preview images: old URLs (saved in the landing page settings) pointed to
+    # /storage/placeholder/themes/*.webp, which never existed; serve the light versions
+    # shipped in public/images/themes (storage/ is not deployed by cPanel).
+    RewriteRule ^storage/placeholder/themes/([a-z-]+)\.webp$ public/images/themes/$1.webp [L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

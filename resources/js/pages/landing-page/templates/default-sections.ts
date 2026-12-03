@@ -98,16 +98,16 @@ export const defaultLandingPageSections = {
       layout: 'grid',
       columns: 3,
       templates_list: [
-        { name: 'fashion', label: 'Mode & Habillement', category: 'Mode', image: '/storage/placeholder/themes/fashion.webp' },
-        { name: 'electronics', label: 'Électronique & High-Tech', category: 'High-Tech', image: '/storage/placeholder/themes/electronics.webp' },
-        { name: 'beauty-cosmetics', label: 'Beauté & Cosmétiques', category: 'Beauté', image: '/storage/placeholder/themes/beauty-cosmetics.webp' },
-        { name: 'jewelry', label: 'Bijouterie & Joaillerie', category: 'Luxe', image: '/storage/placeholder/themes/jewelry.webp' },
-        { name: 'watches', label: 'Horlogerie & Montres', category: 'Luxe', image: '/storage/placeholder/themes/watches.webp' },
-        { name: 'furniture-interior', label: 'Meubles & Intérieur', category: 'Maison', image: '/storage/placeholder/themes/furniture-interior.webp' },
-        { name: 'cars-automotive', label: 'Automobile & Accessoires', category: 'Auto', image: '/storage/placeholder/themes/cars-automotive.webp' },
-        { name: 'baby-kids', label: 'Bébé & Enfants', category: 'Enfants', image: '/storage/placeholder/themes/baby-kids.webp' },
-        { name: 'perfume-fragrances', label: 'Parfumerie & Fragrances', category: 'Beauté', image: '/storage/placeholder/themes/perfume-fragrances.webp' },
-        { name: 'home-accessories', label: 'Maison & Décoration', category: 'Maison', image: '/storage/placeholder/themes/home-accessories.webp' }
+        { name: 'fashion', label: 'Mode & Habillement', category: 'Mode', image: '/images/themes/fashion.webp' },
+        { name: 'electronics', label: 'Électronique & High-Tech', category: 'High-Tech', image: '/images/themes/electronics.webp' },
+        { name: 'beauty-cosmetics', label: 'Beauté & Cosmétiques', category: 'Beauté', image: '/images/themes/beauty-cosmetics.webp' },
+        { name: 'jewelry', label: 'Bijouterie & Joaillerie', category: 'Luxe', image: '/images/themes/jewelry.webp' },
+        { name: 'watches', label: 'Horlogerie & Montres', category: 'Luxe', image: '/images/themes/watches.webp' },
+        { name: 'furniture-interior', label: 'Meubles & Intérieur', category: 'Maison', image: '/images/themes/furniture-interior.webp' },
+        { name: 'cars-automotive', label: 'Automobile & Accessoires', category: 'Auto', image: '/images/themes/cars-automotive.webp' },
+        { name: 'baby-kids', label: 'Bébé & Enfants', category: 'Enfants', image: '/images/themes/baby-kids.webp' },
+        { name: 'perfume-fragrances', label: 'Parfumerie & Fragrances', category: 'Beauté', image: '/images/themes/perfume-fragrances.webp' },
+        { name: 'home-accessories', label: 'Maison & Décoration', category: 'Maison', image: '/images/themes/home-accessories.webp' }
       ],
       cta_text: 'Créer ma boutique maintenant',
       cta_link: '/register'

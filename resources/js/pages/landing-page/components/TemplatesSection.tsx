@@ -64,7 +64,7 @@ export default function TemplatesSection({ settings, sectionData, brandColor }: 
       name: item.label || matched?.name || item.name.replace(/-/g, ' ').toUpperCase(),
       category: item.category || 'E-commerce',
       description: item.description || matched?.description || 'Design moderne et optimisé pour le e-commerce et la vente directe.',
-      image: getImageUrl(item.image || matched?.imagePath || matched?.thumbnail || `/storage/placeholder/themes/${item.name}.webp`)
+      image: getImageUrl(item.image || matched?.imagePath || matched?.thumbnail || `/images/themes/${item.name}.webp`)
     };
   });
 

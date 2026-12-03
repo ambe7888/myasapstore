@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Check, ChevronLeft, ChevronRight, Plus, Rocket, Store as StoreIcon, Tag, Truck, Wallet, Palette, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Loader2, Plus, Rocket, Store as StoreIcon, Tag, Truck, Upload, Wallet, Palette, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import MediaLibraryButton from '@/components/MediaLibraryButton';
+import MediaLibraryModal from '@/components/MediaLibraryModal';
+import { toast } from '@/components/custom-toast';
+import axios from 'axios';
 import { getImageUrl } from '@/utils/image-helper';
 import { getStoreThemes } from '@/data/storeThemes';
 
@@ -109,6 +111,36 @@ export default function StoreSetup({
   const [name, setName] = useState(store.name);
   const [phone, setPhone] = useState(store.phone || '');
   const [logo, setLogo] = useState(store.logo && !store.logo.endsWith('/media/logo.png') ? store.logo : '');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+
+  // Sends the picked image to the media library (same endpoint as the library's own upload) and uses it as logo.
+  const uploadLogo = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Choisissez une image (PNG, JPG, WEBP…).');
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('files[]', file);
+      const { data } = await axios.post(route('api.media.batch'), formData, {
+        headers: { Accept: 'application/json' },
+      });
+      const url = data?.data?.[0]?.url;
+      if (url) {
+        setLogo(url);
+        toast.success('Logo ajouté');
+      } else {
+        toast.error(data?.errors?.[0] || data?.message || "Le logo n'a pas pu être envoyé.");
+      }
+    } catch (error: any) {
+      const res = error?.response?.data;
+      toast.error(res?.errors?.[0] || res?.message || "Le logo n'a pas pu être envoyé. Réessayez.");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
   const [categories, setCategories] = useState<string[]>([]);
   const [customCategory, setCustomCategory] = useState('');
   const [zones, setZones] = useState<Zone[]>(DEFAULT_ZONE_PRESETS);
@@ -228,8 +260,40 @@ export default function StoreSetup({
                     <div className="w-20 h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
                       {logo ? <img src={getImageUrl(logo)} alt="Logo" className="w-full h-full object-contain" /> : <StoreIcon className="h-8 w-8 text-slate-300" />}
                     </div>
-                    <MediaLibraryButton value={logo} onSelect={(url: string) => setLogo(url)} label="Choisir un logo" />
+                    <div className="flex flex-col gap-2">
+                      {/* A brand-new account has an empty media library: upload straight from the device. */}
+                      <label className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 ${uploadingLogo ? 'pointer-events-none opacity-70' : ''}`}>
+                        {uploadingLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                        {uploadingLogo ? 'Envoi en cours…' : logo ? 'Changer le logo' : 'Téléverser mon logo'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                          className="hidden"
+                          onChange={e => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) uploadLogo(file);
+                          }}
+                        />
+                      </label>
+                      <button type="button" onClick={() => setMediaOpen(true)} className="text-left text-xs font-medium text-emerald-700 hover:underline">
+                        ou choisir dans la médiathèque
+                      </button>
+                      {logo && (
+                        <button type="button" onClick={() => setLogo('')} className="text-left text-xs text-slate-400 hover:text-red-600">
+                          Retirer le logo
+                        </button>
+                      )}
+                    </div>
                   </div>
+                  <MediaLibraryModal
+                    isOpen={mediaOpen}
+                    onClose={() => setMediaOpen(false)}
+                    onSelect={(url: string) => {
+                      setLogo(url);
+                      setMediaOpen(false);
+                    }}
+                  />
                   <p className="text-xs text-slate-400">Facultatif, modifiable plus tard dans vos paramètres.</p>
                 </div>
               </div>
@@ -355,7 +419,7 @@ export default function StoreSetup({
                         theme === t.id ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20' : 'border-slate-100 hover:border-slate-300'
                       }`}>
                       <div className="relative aspect-[4/3] bg-slate-100">
-                        <img src={t.thumbnail} alt={t.name} className="w-full h-full object-cover"
+                        <img src={t.thumbnail} alt={t.name} loading="lazy" className="w-full h-full object-cover object-top"
                           onError={e => { (e.target as HTMLImageElement).src = `https://placehold.co/300x225?text=${encodeURIComponent(t.name)}`; }} />
                         {theme === t.id && (
                           <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow">

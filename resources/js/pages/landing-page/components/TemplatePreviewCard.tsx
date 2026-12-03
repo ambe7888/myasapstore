@@ -26,12 +26,12 @@ export default function TemplatePreviewCard({
   const themeObj = allThemes.find(t => t.id === template.name) || {
     id: template.name,
     name: template.label || template.name.replace(/-/g, ' ').toUpperCase(),
-    thumbnail: getImageUrl(template.image || `/storage/placeholder/themes/${template.name}.webp`),
+    thumbnail: getImageUrl(template.image || `/images/themes/${template.name}.webp`),
     description: '',
     category: template.category || 'Général'
   };
 
-  const imageUrl = themeObj.thumbnail || getImageUrl(`/storage/placeholder/themes/${template.name}.webp`);
+  const imageUrl = themeObj.thumbnail || getImageUrl(`/images/themes/${template.name}.webp`);
 
   return (
     <div

@@ -29,3 +29,4 @@ yarn-error.log
 /vcardv5-refer
 .env
 /public/app/*.apk
+/scratch

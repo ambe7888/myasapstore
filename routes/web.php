@@ -780,9 +780,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     
     // Migration runner endpoint for web browser execution
     Route::get('/run-migrations', function (\Illuminate\Http\Request $request) {
-        $key = $request->query('key');
         $user = auth()->user();
-        if ($key !== 'asap_migrate_2026' && (!$user || $user->type !== 'superadmin')) {
+        if (!$user || $user->type !== 'superadmin') {
             return response('Unauthorized: Invalid key or user rights', 403);
         }
         

@@ -11,6 +11,21 @@
 
     RewriteEngine On
 
+    # Security: the project root is the web root on cPanel, so refuse direct access
+    # to the application's internal files. Only real files/folders are refused;
+    # URLs like /storage/products/x.jpg (no such folder here) still go to public/ below.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^(app|bootstrap|config|database|lang|mobile|node_modules|resources|routes|scratch|storage|tests|vendor)(/|$) - [F,L]
+
+    # Root files: every PHP script except index.php, build/config files, dotfiles
+    # (except /.well-known, needed for SSL certificates).
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^(?!index\.php$)[^/]+\.(php|json|lock|md|yml|yaml|xml|cjs|ts|log|sql|sh|py|htaccess)$ - [F,L]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^([^/]+\.config\.js|artisan)$ - [F,L]
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

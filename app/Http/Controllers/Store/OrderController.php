@@ -46,7 +46,8 @@ class OrderController extends Controller
         if ($request->has('shipping_id') && !$request->has('shipping_method_id')) {
             $request->merge(['shipping_method_id' => $request->shipping_id]);
         }
-        if (!$request->has('store_id') && $store) {
+        // The order always belongs to the store of the URL/domain, never to a store_id sent by the browser.
+        if ($store) {
             $request->merge(['store_id' => $store->id]);
         }
 
@@ -65,7 +66,8 @@ class OrderController extends Controller
             $cartQuery->delete();
 
             // Find product and variants
-            $product = \App\Models\Product::findOrFail($request->product_id);
+            $product = \App\Models\Product::where('store_id', $store->id)->findOrFail($request->product_id);
+            $quantity = min(1000, max(1, (int) ($request->quantity ?? 1)));
             $variants = $request->variant ?? $request->variants ?? null;
             if (is_string($variants)) {
                 $variants = json_decode($variants, true);
@@ -79,8 +81,8 @@ class OrderController extends Controller
                 'store_id' => $store->id,
                 'customer_id' => $customerId,
                 'session_id' => $sessionId,
-                'product_id' => $request->product_id,
-                'quantity' => $request->quantity ?? 1,
+                'product_id' => $product->id,
+                'quantity' => $quantity,
                 'variants' => json_encode($variants),
                 'price' => $product->sale_price ?? $product->price
             ]);

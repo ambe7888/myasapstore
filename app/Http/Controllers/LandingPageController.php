@@ -156,7 +156,8 @@ class LandingPageController extends Controller
             'faqs' => [],
             'customPages' => LandingPageCustomPage::active()->ordered()->get() ?? [],
             'settings' => $landingSettings,
-            'featuredStores' => $featuredStores
+            'featuredStores' => $featuredStores,
+            'sellerApp' => mobileAppInfo()['enabled'], // show the download card only once the APK is published
         ]);
     }
 

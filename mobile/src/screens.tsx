@@ -164,7 +164,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
     <LinearGradient colors={[GREEN, MID, '#1aa374']} style={{ flex: 1 }}>
       <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'center', padding: 24 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
-          <View style={s.logo}><Ico n="storefront" size={44} color="#fff" /></View>
+          <Image source={require('../assets/icon.png')} style={[s.logo, { backgroundColor: 'transparent' }]} />
           <Text style={{ fontSize: 28, fontWeight: '900', color: '#fff' }}>My Store Asap</Text>
           <Text style={{ color: '#bbf7d0', marginTop: 4 }}>Gérez votre boutique, où que vous soyez</Text>
         </View>

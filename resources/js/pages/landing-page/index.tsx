@@ -14,6 +14,7 @@ import FaqSection from './components/FaqSection';
 import NewsletterSection from './components/NewsletterSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
+import AppDownloadCard from '@/components/AppDownloadCard';
 import ActiveCampaignsSection from './components/ActiveCampaignsSection';
 import { useBrand } from '@/contexts/BrandContext';
 import { THEME_COLORS } from '@/hooks/use-appearance';
@@ -110,6 +111,7 @@ interface PageProps {
 
 export default function LandingPage() {
   const { plans, testimonials, faqs, customPages = [], settings, featuredStores = [], flash } = usePage<PageProps>().props;
+  const sellerApp = Boolean((usePage().props as any).sellerApp);
   const { i18n } = useTranslation();
 
   useFavicon();
@@ -310,12 +312,23 @@ export default function LandingPage() {
         brandColor={primaryColor}
       />
     ),
-    footer: () => isSectionVisible('footer') && (
-      <Footer
-        settings={settings}
-        sectionData={getSectionData('footer')}
-        brandColor={primaryColor}
-      />
+    footer: () => (
+      <>
+        {sellerApp && (
+          <section id="application" className="px-4 py-16">
+            <div className="mx-auto max-w-6xl">
+              <AppDownloadCard />
+            </div>
+          </section>
+        )}
+        {isSectionVisible('footer') && (
+          <Footer
+            settings={settings}
+            sectionData={getSectionData('footer')}
+            brandColor={primaryColor}
+          />
+        )}
+      </>
     )
   };
 

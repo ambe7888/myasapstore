@@ -273,7 +273,10 @@ export function HomeScreen({ navigation, onSwitchStore }: any) {
             <Text style={s.heroSub}>{hour < 18 ? 'Bonjour' : 'Bonsoir'}</Text>
             <Text style={s.heroTitle} numberOfLines={1}>{store?.name || '…'}</Text>
           </View>
-          <Pressable style={s.pill} onPress={onSwitchStore}><Ico n="swap-horizontal" size={15} color="#fff" /><Text style={s.pillText}>Changer</Text></Pressable>
+          <View style={{ gap: 8, alignItems: "flex-end" }}>
+            <Pressable style={s.pill} onPress={onSwitchStore}><Ico n="swap-horizontal" size={15} color="#fff" /><Text style={s.pillText}>Changer</Text></Pressable>
+            <Pressable style={s.pill} disabled={!store} onPress={() => Share.share({ message: `Découvrez ma boutique ${store.name} : ${store.url}` }).catch(() => {})}><Ico n="share-social-outline" size={15} color="#fff" /><Text style={s.pillText}>Partager</Text></Pressable>
+          </View>
         </View>
         <Text style={[s.heroSub, { marginTop: 22 }]}>Ventes aujourd'hui</Text>
         <Text style={s.heroBig}>{data ? money(data.today_revenue) : '—'}</Text>

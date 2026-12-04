@@ -78,7 +78,7 @@ if (! function_exists('mobileAppInfo')) {
         $externalUrl = $s['mobile_app_external_url'] ?? '';
         $apkUrl = $apkPath ? asset('storage/' . $apkPath) : $externalUrl;
 
-        return [
+        $info = [
             'enabled' => $isOn($s['mobile_app_enabled'] ?? '0') && $apkUrl !== '',
             'version_name' => $s['mobile_app_version_name'] ?? '',
             'version_code' => (int) ($s['mobile_app_version_code'] ?? 0),
@@ -92,6 +92,27 @@ if (! function_exists('mobileAppInfo')) {
             'released_at' => $s['mobile_app_released_at'] ?? null,
             'downloads' => (int) ($s['mobile_app_downloads'] ?? 0),
         ];
+
+        // Releases pushed straight to the server (APK + latest.json on the public disk, which
+        // deploys keep): they publish themselves, without going through the /mobile-app form.
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $manifest = $disk->exists('mobile-app/latest.json') ? json_decode($disk->get('mobile-app/latest.json'), true) : null;
+        $file = 'mobile-app/' . basename((string) ($manifest['apk'] ?? ''));
+        $code = (int) ($manifest['version_code'] ?? 0);
+        if ($code > 0 && str_ends_with($file, '.apk') && $disk->exists($file) && (!$info['enabled'] || $code > $info['version_code'])) {
+            $info = array_merge($info, [
+                'enabled' => true,
+                'version_name' => (string) ($manifest['version_name'] ?? ''),
+                'version_code' => $code,
+                'notes' => array_values((array) ($manifest['notes'] ?? [])),
+                'force' => (bool) ($manifest['force'] ?? false),
+                'apk_url' => asset('storage/' . $file),
+                'size_mb' => round($disk->size($file) / 1048576, 1),
+                'released_at' => $manifest['released_at'] ?? null,
+            ]);
+        }
+
+        return $info;
     }
 }
 

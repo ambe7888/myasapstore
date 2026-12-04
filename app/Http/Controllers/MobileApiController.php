@@ -273,31 +273,21 @@ class MobileApiController extends Controller
         })->values()->all();
     }
 
-    /** Public: lets the app know if a newer APK is published (public/app/latest.json + the .apk beside it). */
+    /** Public: lets the app know if a newer APK is published (see mobileAppInfo()). */
     public function appVersion()
     {
-        // Published from the dashboard (/mobile-app, superadmin).
         $app = mobileAppInfo();
-        if ($app['enabled'] && $app['version_code'] > 0) {
-            return response()->json([
-                'version_code' => $app['version_code'],
-                'version_name' => $app['version_name'],
-                'notes' => $app['notes'],
-                'apk_url' => $app['apk_url'],
-                'force' => $app['force'],
-            ]);
-        }
-
-        // Legacy: metadata file uploaded by hand next to the APK.
-        $file = public_path('app/latest.json');
-        $meta = is_file($file) ? json_decode(file_get_contents($file), true) : null;
-        if (!$meta || empty($meta['version_code'])) {
+        if (!$app['enabled'] || $app['version_code'] <= 0) {
             return response()->json(['version_code' => 0]);
         }
-        // /app is Laravel's own folder on the host, so the APK is reached through /public/app.
-        $meta['apk_url'] ??= url('public/app/' . ($meta['apk'] ?? 'mystoreasap-vendeur.apk'));
 
-        return response()->json($meta);
+        return response()->json([
+            'version_code' => $app['version_code'],
+            'version_name' => $app['version_name'],
+            'notes' => $app['notes'],
+            'apk_url' => $app['apk_url'],
+            'force' => $app['force'],
+        ]);
     }
 
     /** Polled by the app: orders created after after_id (0 = just return the current last id as baseline). */

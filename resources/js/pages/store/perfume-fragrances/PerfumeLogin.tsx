@@ -40,7 +40,7 @@ export default function PerfumeLogin({
 
   return (
     <>
-      <Head title={`Login - ${store.name}`} />
+      <Head title={`Connexion - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -146,7 +146,7 @@ export default function PerfumeLogin({
                     className="h-4 w-4 text-purple-800 focus:ring-purple-500 border-gray-300 rounded"
                   />
                   <label htmlFor="remember-me" className="ml-3 block text-sm text-gray-700">
-                    Remember me
+                    Se souvenir de moi
                   </label>
                 </div>
                 
@@ -163,7 +163,7 @@ export default function PerfumeLogin({
               {/* Register Link */}
               <div className="mt-6 text-center">
                 <p className="text-sm text-gray-600">
-                  Don't have an account?{' '}
+                  Pas encore de compte ?{' '}
                   <Link
                     href={generateStoreUrl('store.register', store)}
                     className="text-purple-800 hover:text-purple-900 font-medium transition-colors duration-300"

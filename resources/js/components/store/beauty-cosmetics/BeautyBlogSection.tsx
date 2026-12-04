@@ -31,7 +31,7 @@ export default function BeautyBlogSection({ posts = [], content }: BeautyBlogSec
   const displayPosts = posts.slice(0, 3);
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -44,7 +44,7 @@ export default function BeautyBlogSection({ posts = [], content }: BeautyBlogSec
         {/* Header */}
         <div className="text-center mb-16">
           <h2 className="text-4xl lg:text-6xl font-light text-gray-900 mb-6">
-            {content?.title || 'Beauty Journal'}
+            {content?.title || "Actualités & Conseils"}
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
             {content?.description || "Retrouvez nos conseils, nos idées et les actualités de la boutique."}

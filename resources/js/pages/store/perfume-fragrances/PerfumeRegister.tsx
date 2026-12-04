@@ -42,7 +42,7 @@ export default function PerfumeRegister({
 
   return (
     <>
-      <Head title={`Register - ${store.name}`} />
+      <Head title={`Inscription - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -126,7 +126,7 @@ export default function PerfumeRegister({
                       className={`w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-300 ${
                         errors.password ? 'border-red-300' : ''
                       }`}
-                      placeholder="Create a password"
+                      placeholder="Choisissez un mot de passe"
                       required
                     />
                     <button
@@ -203,7 +203,7 @@ export default function PerfumeRegister({
               {/* Login Link */}
               <div className="mt-6 text-center">
                 <p className="text-sm text-gray-600">
-                  Already have an account?{' '}
+                  Vous avez déjà un compte ?{' '}
                   <Link
                     href={generateStoreUrl('store.login', store)}
                     className="text-purple-800 hover:text-purple-900 font-medium transition-colors duration-300"

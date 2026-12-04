@@ -1,4 +1,5 @@
 import React from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -62,7 +63,7 @@ export default function PerfumeOrders({
 
   return (
     <>
-      <Head title={`My Orders - ${store.name}`} />
+      <Head title={`Mes commandes - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -80,7 +81,7 @@ export default function PerfumeOrders({
           <div className="container mx-auto px-4">
             <div className="text-center">
               <h1 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-                My Orders
+                Mes commandes
               </h1>
               
               <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">
@@ -104,13 +105,13 @@ export default function PerfumeOrders({
                             <Package className="h-7 w-7 text-purple-800" />
                           </div>
                           <div>
-                            <h3 className="text-lg font-medium text-gray-900">Order #{order.id}</h3>
+                            <h3 className="text-lg font-medium text-gray-900">Commande n° {order.id}</h3>
                             <p className="text-sm text-gray-600">
-                              {new Date(order.date).toLocaleDateString('en-US', { 
+                              {new Date(order.date).toLocaleDateString('fr-FR', { 
                                 year: 'numeric', 
                                 month: 'short', 
                                 day: 'numeric' 
-                              })} • {order.items.length} item{order.items.length !== 1 ? 's' : ''}
+                              })} • {order.items.length} article{order.items.length !== 1 ? 's' : ''}
                             </p>
                           </div>
                         </div>
@@ -122,7 +123,7 @@ export default function PerfumeOrders({
                             <p className="text-lg font-semibold text-purple-800">{formatCurrency(order.total, storeSettings, currencies)}</p>
                           </div>
                           <span className={`px-3 py-1 text-xs font-medium rounded-full ${getStatusColor(order.status)}`}>
-                            {order.status}
+                            {orderStatusLabel(order.status)}
                           </span>
                         </div>
                         

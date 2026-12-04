@@ -8,10 +8,10 @@ interface BeautyCTASectionProps {
 export default function BeautyCTASection({ content, ctaBoxes }: BeautyCTASectionProps) {
   // Handle different possible data structures
   const boxes = ctaBoxes?.value || ctaBoxes || content?.value || content?.cta_boxes || content || [
-    { icon: 'user-check', title: 'Skin Analysis', subtitle: "Conseil personnalisé gratuit" },
-    { icon: 'calendar', title: 'Beauty Calendar', subtitle: 'Track your skincare routine' },
-    { icon: 'gift', title: 'Beauty Box', subtitle: 'Monthly curated surprises' },
-    { icon: 'star', title: 'Rewards Program', subtitle: "Profitez d'avantages à chaque achat" }
+    { icon: 'user-check', title: "Diagnostic de peau", subtitle: "Conseil personnalisé gratuit" },
+    { icon: 'calendar', title: "Routine beauté", subtitle: "Des conseils pour votre routine" },
+    { icon: 'gift', title: "Coffrets cadeaux", subtitle: "Des idées pour faire plaisir" },
+    { icon: 'star', title: "Avantages fidélité", subtitle: "Profitez d'avantages à chaque achat" }
   ];
 
   const getIcon = (iconName: string) => {

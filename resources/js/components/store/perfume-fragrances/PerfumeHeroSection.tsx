@@ -55,7 +55,7 @@ export default function PerfumeHeroSection({ content }: PerfumeHeroSectionProps)
                 href={formatCustomLink(content?.secondary_button_link, store, generateStoreUrl('store.products', store))}
                 className="border-2 border-purple-800 text-purple-800 px-8 py-4 rounded-full font-medium hover:bg-purple-800 hover:text-white transition-colors duration-300 text-center"
               >
-                {content?.secondary_button_text || 'Fragrance Guide'}
+                {content?.secondary_button_text || "En savoir plus"}
               </a>
             </div>
           </div>

@@ -447,10 +447,10 @@ function PerfumeProductDetailContent({
                   <nav className="flex">
                     {[
                       { id: 'description', label: 'Description' },
-                      { id: 'specifications', label: 'Specifications' },
-                      { id: 'details', label: 'Details' },
+                      { id: 'specifications', label: "Caractéristiques" },
+                      { id: 'details', label: "Détails" },
                       ...(hasCustomFields ? [{ id: 'advanced', label: 'Advanced' }] : []),
-                      { id: 'reviews', label: `Reviews (${totalReviews || 0})` }
+                      { id: 'reviews', label: `Avis (${totalReviews || 0})` }
                     ].map((tab) => (
                       <button
                         key={tab.id}
@@ -487,7 +487,7 @@ function PerfumeProductDetailContent({
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {product.volume && (
                               <div className="flex justify-between py-2 border-b border-gray-100">
-                                <span className="font-medium text-gray-900">Volume:</span>
+                                <span className="font-medium text-gray-900">Volume :</span>
                                 <span className="text-gray-600">{product.volume}ml</span>
                               </div>
                             )}
@@ -504,7 +504,7 @@ function PerfumeProductDetailContent({
                               </div>
                             )}
                             <div className="flex justify-between py-2 border-b border-gray-100">
-                              <span className="font-medium text-gray-900">SKU:</span>
+                              <span className="font-medium text-gray-900">Référence :</span>
                               <span className="text-gray-600">{product.sku || product.id}</span>
                             </div>
                           </div>

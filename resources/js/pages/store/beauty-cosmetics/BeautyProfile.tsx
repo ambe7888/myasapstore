@@ -61,7 +61,7 @@ export default function BeautyProfile({
   
   return (
     <>
-      <Head title={`My Profile - ${store.name}`} />
+      <Head title={`Mon profil - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -80,7 +80,7 @@ export default function BeautyProfile({
                 <User className="h-10 w-10 text-white" />
               </div>
               <h1 className="text-5xl lg:text-6xl font-light text-gray-900 mb-6">
-                Beauty Profile
+                Mon profil
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
                 Gérez votre compte et vos préférences
@@ -100,7 +100,7 @@ export default function BeautyProfile({
                     </div>
                     <div>
                       <h2 className="text-2xl font-light text-white">{user.first_name} {user.last_name}</h2>
-                      <p className="text-white/80">Beauty Enthusiast</p>
+                      <p className="text-white/80">Client(e) fidèle</p>
                     </div>
                   </div>
                 </div>
@@ -249,7 +249,7 @@ export default function BeautyProfile({
                             
                             <div className="bg-rose-50 rounded-2xl p-6">
                               <label className="block text-sm font-medium text-gray-500 mb-3">
-                                State
+                                Région
                               </label>
                               <input
                                 type="text"
@@ -261,7 +261,7 @@ export default function BeautyProfile({
                             
                             <div className="bg-rose-50 rounded-2xl p-6">
                               <label className="block text-sm font-medium text-gray-500 mb-3">
-                                Postal Code
+                                Code postal
                               </label>
                               <input
                                 type="text"

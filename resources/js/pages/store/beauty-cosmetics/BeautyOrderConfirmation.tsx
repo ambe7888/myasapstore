@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -120,7 +121,7 @@ const { props } = usePage();
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
@@ -182,13 +183,13 @@ const { props } = usePage();
                 <CheckCircle className="h-12 w-12 text-white" />
               </div>
               <h1 className="text-5xl lg:text-6xl font-light text-gray-900 mb-6">
-                Commande Confirmée!
+                Commande confirmée !
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-8">
-                Thank you for choosing us for your beauty journey. Votre commande a été enregistrée avec succès.
+                Merci pour votre confiance. Votre commande a été enregistrée avec succès.
               </p>
               <div className="inline-block bg-white text-rose-600 px-8 py-4 rounded-full font-semibold shadow-lg">
-                Order #{orderData.id}
+                Commande n° {orderData.id}
               </div>
             </div>
           </div>
@@ -243,7 +244,7 @@ const { props } = usePage();
                 <div className="text-center bg-rose-50 rounded-2xl p-6">
                   <Package className="h-8 w-8 text-rose-500 mx-auto mb-4" />
                   <p className="text-sm font-medium text-gray-500 mb-2">Statut</p>
-                  <p className="font-semibold text-gray-900">{orderData.status}</p>
+                  <p className="font-semibold text-gray-900">{orderStatusLabel(orderData.status)}</p>
                 </div>
                 
                 <div className="text-center bg-rose-50 rounded-2xl p-6">
@@ -265,7 +266,7 @@ const { props } = usePage();
                   <div className="flex justify-between items-center">
                     <h2 className="text-3xl font-light text-white">Détails de la commande</h2>
                     <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium bg-white/20 text-white backdrop-blur-sm">
-                      {orderData.status}
+                      {orderStatusLabel(orderData.status)}
                     </span>
                   </div>
                 </div>
@@ -293,11 +294,11 @@ const { props } = usePage();
                             </div>
                             <div className="flex-1">
                               <h4 className="font-medium text-gray-900">{item.name}</h4>
-                              <p className="text-sm text-gray-600">Qty: {item.quantity}</p>
+                              <p className="text-sm text-gray-600">Quantité : {item.quantity}</p>
                             </div>
                             <div className="text-right">
                               <p className="font-semibold text-rose-600">{formatCurrency(itemTotal, storeSettings, currencies)}</p>
-                              <p className="text-sm text-gray-500">{formatCurrency(item.price, storeSettings, currencies)} each</p>
+                              <p className="text-sm text-gray-500">{formatCurrency(item.price, storeSettings, currencies)} l'unité</p>
                             </div>
                           </div>
                         );
@@ -313,19 +314,19 @@ const { props } = usePage();
                             <span>{formatCurrency(orderData.subtotal, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.discount && orderData.discount > 0 && (
+                        {orderData.discount > 0 && (
                           <div className="flex justify-between text-green-600">
                             <span>Remise {orderData.coupon_code && `(${orderData.coupon_code})`}</span>
                             <span>-{formatCurrency(orderData.discount, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.shipping && orderData.shipping > 0 && (
+                        {orderData.shipping > 0 && (
                           <div className="flex justify-between text-gray-600">
                             <span>Livraison</span>
                             <span>{formatCurrency(orderData.shipping, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.tax && orderData.tax > 0 && (
+                        {orderData.tax > 0 && (
                           <div className="flex justify-between text-gray-600">
                             <span>Taxe</span>
                             <span>{formatCurrency(orderData.tax, storeSettings, currencies)}</span>
@@ -408,9 +409,9 @@ const { props } = usePage();
                         </div>
                       </div>
                       <div className="ml-4">
-                        <h3 className="text-lg font-medium text-gray-900">Beauty Livraison</h3>
+                        <h3 className="text-lg font-medium text-gray-900">Livraison</h3>
                         <p className="mt-2 text-gray-600">
-                          Your beauty essentials will be shipped via {orderData.shipping_method}. Track your order in your account.
+                          Votre commande sera livrée via : {orderData.shipping_method}. Suivez-la depuis votre compte.
                         </p>
                       </div>
                     </div>

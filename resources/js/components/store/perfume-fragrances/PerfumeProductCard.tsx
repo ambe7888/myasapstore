@@ -69,7 +69,7 @@ export default function PerfumeProductCard({ product, storeSettings, currencies 
           )}
           {product.variants && product.variants.length > 0 && (props as any).store?.show_variant_badge !== false && (
             <span className="bg-purple-800 text-white px-3 py-1 text-xs font-medium rounded-full">
-              Variants
+              Options
             </span>
           )}
         </div>

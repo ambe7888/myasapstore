@@ -68,7 +68,7 @@ export default function PerfumeNewsletterSection({ content }: PerfumeNewsletterS
             </div>
             
             <h2 className="text-4xl lg:text-5xl font-light text-gray-900">
-              Join Our {content?.title || 'Scent Society'}
+              {content?.title || "Rejoignez notre communauté"}
             </h2>
             
             <p className="text-xl text-gray-600 leading-relaxed">
@@ -92,7 +92,7 @@ export default function PerfumeNewsletterSection({ content }: PerfumeNewsletterS
                     disabled={isSubmitting}
                     className="px-8 py-4 bg-purple-800 text-white rounded-full font-medium hover:bg-purple-900 transition-colors duration-300 disabled:opacity-50 whitespace-nowrap"
                   >
-                    {isSubmitting ? 'Joining...' : (content?.button_text || "Je m'abonne")}
+                    {isSubmitting ? "Inscription..." : (content?.button_text || "Je m'abonne")}
                   </button>
                 </div>
               </form>
@@ -128,7 +128,7 @@ export default function PerfumeNewsletterSection({ content }: PerfumeNewsletterS
               {/* Stats Cards */}
               <div className="grid grid-cols-2 gap-4">
                 {(content?.stats || [
-                  { "number": "500+", "label": "Premium Scents" },
+                  { "number": "500+", "label": "Parfums d'exception" },
                   { "number": "50+", "label": "Nos marques" }
                 ]).map((stat: any, index: number) => (
                   <div key={index} className="bg-white p-6 rounded-2xl shadow-sm border border-purple-100 text-center">
@@ -147,12 +147,12 @@ export default function PerfumeNewsletterSection({ content }: PerfumeNewsletterS
                       <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                     </svg>
                   </div>
-                  <h3 className="text-xl font-medium mb-3">{content?.benefits_title || 'Member Benefits'}</h3>
+                  <h3 className="text-xl font-medium mb-3">{content?.benefits_title || "Les avantages abonnés"}</h3>
                   <ul className="space-y-2 text-purple-100">
                     {(content?.benefits || [
                       { text: "Accès anticipé aux nouveautés" },
                       { text: "Remises exclusives" },
-                      { text: 'Personalized recommendations' }
+                      { text: "Des conseils personnalisés" }
                     ]).map((benefit: any, index: number) => (
                       <li key={index} className="flex items-center">
                         <div className="w-1 h-1 bg-amber-400 rounded-full mr-3"></div>

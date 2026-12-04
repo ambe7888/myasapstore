@@ -170,7 +170,7 @@ function BeautyWishlistContent({
                 href={generateStoreUrl('store.products', store)}
                 className="inline-flex items-center px-8 py-4 bg-rose-600 text-white font-semibold rounded-full shadow-lg hover:bg-rose-700 hover:shadow-xl transition-all duration-300"
               >
-                Start Shopping
+                Découvrir nos produits
               </Link>
             </div>
           )}
@@ -212,7 +212,7 @@ function BeautyWishlistContent({
 export default function BeautyWishlist(props: BeautyWishlistProps) {
   return (
     <>
-      <Head title={`Wishlist - ${props.store.name}`} />
+      <Head title={`Favoris - ${props.store.name}`} />
       <CartProvider storeId={props.store.id} isLoggedIn={props.isLoggedIn}>
         <WishlistProvider>
           <BeautyWishlistContent {...props} />

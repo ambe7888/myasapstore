@@ -38,7 +38,7 @@ export default function BeautyLogin({
 
   return (
     <>
-      <Head title={`Login - ${store.name}`} />
+      <Head title={`Connexion - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -139,7 +139,7 @@ export default function BeautyLogin({
                     className="h-4 w-4 text-rose-600 focus:ring-rose-500 border-gray-300 rounded"
                   />
                   <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-                    Remember me
+                    Se souvenir de moi
                   </label>
                 </div>
                 
@@ -156,7 +156,7 @@ export default function BeautyLogin({
               {/* Register Link */}
               <div className="mt-6 text-center">
                 <p className="text-sm text-gray-600">
-                  Don't have an account?{' '}
+                  Pas encore de compte ?{' '}
                   <Link
                     href={generateStoreUrl('store.register', store)}
                     className="text-rose-600 hover:text-rose-500 font-medium"

@@ -45,7 +45,7 @@ export default function PerfumeCustomPage({
           <div className="container mx-auto px-4">
             <div className="text-center">
               <h1 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-                {page.title || 'Page Title'}
+                {page.title || "Page"}
               </h1>
               
               {page.excerpt && (

@@ -46,7 +46,7 @@ export default function BeautyBrandLogoSlider({ content }: BeautyBrandLogoSlider
               >
                 <img
                   src={getImageUrl(logo.image)}
-                  alt={`Beauty Brand ${index + 1}`}
+                  alt={`Marque ${index + 1}`}
                   className="max-w-full max-h-full object-contain opacity-60 hover:opacity-100 transition-opacity duration-300"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = `https://placehold.co/120x60/f9fafb/6b7280?text=Brand+${index + 1}`;

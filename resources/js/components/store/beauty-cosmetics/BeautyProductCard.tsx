@@ -75,7 +75,7 @@ export default function BeautyProductCard({ product, storeSettings, currencies }
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
             </svg>
-            Variants
+            Options
           </div>
         )}
       </div>

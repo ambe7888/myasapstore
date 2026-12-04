@@ -38,7 +38,7 @@ export default function BeautyForgotPassword({
 
   return (
     <>
-      <Head title={`Forgot Password - ${store.name}`} />
+      <Head title={`Mot de passe oublié - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -100,7 +100,7 @@ export default function BeautyForgotPassword({
                   disabled={processing}
                   className="w-full bg-rose-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-rose-700 focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition-colors disabled:opacity-50"
                 >
-                  {processing ? 'Sending...' : 'Send Reset Link'}
+                  {processing ? "Envoi..." : "Envoyer le lien"}
                 </button>
               </form>
               
@@ -121,7 +121,7 @@ export default function BeautyForgotPassword({
             {/* Help Text */}
             <div className="mt-8 text-center">
               <p className="text-sm text-gray-500">
-                Remember your password?{' '}
+                Vous vous souvenez de votre mot de passe ?{' '}
                 <Link
                   href={generateStoreUrl('store.login', store)}
                   className="text-rose-600 hover:text-rose-500 font-medium"

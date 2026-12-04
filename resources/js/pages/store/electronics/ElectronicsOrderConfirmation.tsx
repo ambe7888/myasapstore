@@ -326,7 +326,7 @@ const { props } = usePage();
                         </div>
                       )}
                       
-                      {orderData.discount && orderData.discount > 0 && (
+                      {orderData.discount > 0 && (
                         <div className="flex justify-between text-green-600">
                           <span>Remise {orderData.coupon_code && `(${orderData.coupon_code})`}</span>
                           <span className="font-semibold">-{formatCurrency(orderData.discount, storeSettings, currencies)}</span>

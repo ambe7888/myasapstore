@@ -41,7 +41,7 @@ export default function BeautyRegister({
 
   return (
     <>
-      <Head title={`Register - ${store.name}`} />
+      <Head title={`Inscription - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -122,7 +122,7 @@ export default function BeautyRegister({
                       className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition-colors ${
                         errors.password ? 'border-red-300' : 'border-gray-300'
                       }`}
-                      placeholder="Create a password"
+                      placeholder="Choisissez un mot de passe"
                       required
                     />
                     <button
@@ -193,11 +193,11 @@ export default function BeautyRegister({
                     required
                   />
                   <label htmlFor="terms" className="ml-2 block text-sm text-gray-700">
-                    I agree to the{' '}
+                    J'accepte les{' '}
                     <Link href="/terms" className="text-rose-600 hover:text-rose-500">
                       Conditions d'utilisation
                     </Link>{' '}
-                    and{' '}
+                    et la{' '}
                     <Link href="/privacy" className="text-rose-600 hover:text-rose-500">
                       Politique de confidentialité
                     </Link>
@@ -220,7 +220,7 @@ export default function BeautyRegister({
               {/* Login Link */}
               <div className="mt-6 text-center">
                 <p className="text-sm text-gray-600">
-                  Already have an account?{' '}
+                  Vous avez déjà un compte ?{' '}
                   <Link
                     href={generateStoreUrl('store.login', store)}
                     className="text-rose-600 hover:text-rose-500 font-medium"

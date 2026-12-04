@@ -1,4 +1,5 @@
 import React from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { getThemeComponents } from '@/config/theme-registry';
@@ -90,7 +91,7 @@ export default function OrderDetail({
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
@@ -125,7 +126,7 @@ export default function OrderDetail({
 
   return (
     <>
-      <Head title={`Order #${order.id} - ${store.name}`} />
+      <Head title={`Commande n° ${order.id} - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -144,14 +145,14 @@ export default function OrderDetail({
             <div className="p-6 border-b border-gray-200">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Order #{order.id}</h1>
+                  <h1 className="text-2xl font-bold text-gray-900">Commande n° {order.id}</h1>
                   <p className="mt-1 text-sm text-gray-500">
-                    Placed on {formatDate(order.date)}
+                    Passée le {formatDate(order.date)}
                   </p>
                 </div>
                 <span className={`mt-2 md:mt-0 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(order.status)}`}>
                   {getStatusIcon(order.status)}
-                  <span className="ml-2">{order.status}</span>
+                  <span className="ml-2">{orderStatusLabel(order.status)}</span>
                 </span>
               </div>
             </div>

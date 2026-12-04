@@ -79,7 +79,7 @@ function BeautyCartContent({
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-5xl lg:text-6xl font-light text-gray-900 mb-6">
-              Beauty Bag
+              Mon panier
             </h1>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
               Vos articles sont prêts pour la commande
@@ -244,7 +244,7 @@ function BeautyCartContent({
                 href={generateStoreUrl('store.products', store)}
                 className="inline-flex items-center px-8 py-4 bg-rose-600 text-white font-semibold rounded-full shadow-lg hover:bg-rose-700 hover:shadow-xl transition-all duration-300"
               >
-                Start Shopping
+                Découvrir nos produits
               </Link>
             </div>
           )}
@@ -257,7 +257,7 @@ function BeautyCartContent({
 export default function BeautyCart(props: BeautyCartProps) {
   return (
     <>
-      <Head title={`Shopping Cart - ${props.store.name}`} />
+      <Head title={`Panier - ${props.store.name}`} />
       <CartProvider storeId={props.store.id} isLoggedIn={props.isLoggedIn}>
         <BeautyCartContent {...props} />
       </CartProvider>

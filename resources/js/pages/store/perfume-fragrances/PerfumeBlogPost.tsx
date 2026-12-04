@@ -31,7 +31,7 @@ export default function PerfumeBlogPost({
   customPages = [],
 }: PerfumeBlogPostProps) {
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -87,7 +87,7 @@ export default function PerfumeBlogPost({
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
                     </svg>
-                    {post.read_time} min read
+                    {post.read_time} min de lecture
                   </div>
                 )}
                 
@@ -159,7 +159,7 @@ export default function PerfumeBlogPost({
                     {/* Related Posts */}
                     {relatedPosts.length > 0 && (
                       <div className="bg-stone-50 rounded-2xl p-6">
-                        <h3 className="text-lg font-medium text-purple-800 mb-4">Related Articles</h3>
+                        <h3 className="text-lg font-medium text-purple-800 mb-4">Articles similaires</h3>
                         <div className="space-y-4">
                           {relatedPosts.slice(0, 3).map((relatedPost) => (
                             <Link

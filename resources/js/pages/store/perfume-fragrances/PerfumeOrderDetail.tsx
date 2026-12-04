@@ -1,4 +1,5 @@
 import React from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { Package, MapPin, CreditCard, Sparkles, Calendar, Star } from 'lucide-react';
@@ -66,7 +67,7 @@ export default function PerfumeOrderDetail({
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
@@ -90,7 +91,7 @@ export default function PerfumeOrderDetail({
 
   return (
     <>
-      <Head title={`Order #${order.id} - ${store.name}`} />
+      <Head title={`Commande n° ${order.id} - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -129,12 +130,12 @@ export default function PerfumeOrderDetail({
                       <Package className="h-6 w-6 text-purple-900" />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-light">Order #{order.id}</h2>
-                      <p className="text-purple-200 text-sm">Placed on {formatDate(order.date)}</p>
+                      <h2 className="text-2xl font-light">Commande n° {order.id}</h2>
+                      <p className="text-purple-200 text-sm">Passée le {formatDate(order.date)}</p>
                     </div>
                   </div>
                   <span className={`px-4 py-2 text-sm font-medium rounded-full border ${getStatusColor(order.status)}`}>
-                    {order.status}
+                    {orderStatusLabel(order.status)}
                   </span>
                 </div>
               </div>

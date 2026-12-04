@@ -1,11 +1,11 @@
 {
     "header": {
         "welcome_text": {
-            "value": "Livraison gratuite disponible",
+            "value": "Livraison à domicile disponible",
             "type": "text"
         },
         "phone_text": {
-            "value": "Service Client : +33 1 00 00 00 00",
+            "value": "Service client à votre écoute",
             "type": "text"
         },
         "show_welcome": {
@@ -47,7 +47,7 @@
             "type": "text"
         },
         "image": {
-            "value": "\/storage\/media\/28\/home-banner-perfume-fragrances.png",
+            "value": "/storage/media/28/home-banner-perfume-fragrances.png",
             "type": "image"
         }
     },
@@ -96,17 +96,17 @@
             "value": [
                 {
                     "number": "500+",
-                    "label": "Premium Scents"
+                    "label": "Parfums d'exception"
                 },
                 {
                     "number": "50+",
-                    "label": "Luxury Brands"
+                    "label": "Grandes marques"
                 }
             ],
             "type": "array"
         },
         "benefits_title": {
-            "value": "Member Benefits",
+            "value": "Les avantages abonnés",
             "type": "text"
         },
         "benefits": {
@@ -115,10 +115,10 @@
                     "text": "Accès anticipé aux nouveautés"
                 },
                 {
-                    "text": "Exclusive member discounts"
+                    "text": "Des remises réservées aux abonnés"
                 },
                 {
-                    "text": "Personalized recommendations"
+                    "text": "Des conseils personnalisés"
                 }
             ],
             "type": "array"
@@ -126,23 +126,23 @@
     },
     "cta_section": {
         "badge_text": {
-            "value": "Premium Services",
+            "value": "Nos services",
             "type": "text"
         },
         "title": {
-            "value": "Luxury Experience",
+            "value": "Une expérience d'exception",
             "type": "text"
         },
         "description": {
-            "value": "Discover our exclusive services designed to elevate your fragrance journey with personalized attention and premium care.",
+            "value": "Des services pensés pour vous aider à choisir votre parfum, avec des conseils personnalisés et une attention particulière.",
             "type": "textarea"
         },
         "bottom_title": {
-            "value": "Ready to Find Your Signature Scent?",
+            "value": "Envie de trouver votre parfum signature ?",
             "type": "text"
         },
         "bottom_description": {
-            "value": "Book a complimentary consultation with our fragrance experts and discover the perfect scent that tells your unique story.",
+            "value": "Contactez-nous : nous vous aidons à trouver le parfum qui vous ressemble.",
             "type": "textarea"
         },
         "primary_button_text": {
@@ -154,11 +154,11 @@
             "type": "text"
         },
         "secondary_button_text": {
-            "value": "Take Fragrance Quiz",
+            "value": "Voir nos parfums",
             "type": "text"
         },
         "secondary_button_link": {
-            "value": "\/fragrance-quiz",
+            "value": "#",
             "type": "text"
         }
     },
@@ -166,26 +166,26 @@
         "value": [
             {
                 "icon": "nose",
-                "title": "Livraison rapide",
-                "subtitle": "Chez vous sous 48-72h",
+                "title": "Livraison à domicile",
+                "subtitle": "Livrée chez vous",
                 "link": "#"
             },
             {
                 "icon": "star",
-                "title": "Retours faciles",
-                "subtitle": "Échanges sous 30 jours",
+                "title": "Service client",
+                "subtitle": "À votre écoute",
                 "link": "#"
             },
             {
                 "icon": "truck",
-                "title": "Paiement sécurisé",
-                "subtitle": "Transactions cryptées",
+                "title": "Paiement à la livraison",
+                "subtitle": "Vous payez à la réception",
                 "link": "#"
             },
             {
                 "icon": "users",
                 "title": "Qualité garantie",
-                "subtitle": "Matériaux premium",
+                "subtitle": "Produits sélectionnés avec soin",
                 "link": "#"
             }
         ],
@@ -211,11 +211,11 @@
             "type": "textarea"
         },
         "bottom_title": {
-            "value": "Looking for a Specific Brand?",
+            "value": "Vous cherchez une marque en particulier ?",
             "type": "text"
         },
         "bottom_description": {
-            "value": "We work with hundreds of fragrance brands. Contact us for special requests.",
+            "value": "Contactez-nous : nous ferons notre possible pour répondre à votre demande.",
             "type": "textarea"
         },
         "bottom_button_text": {
@@ -223,29 +223,29 @@
             "type": "text"
         },
         "bottom_button_link": {
-            "value": "\/contact",
+            "value": "/contact",
             "type": "text"
         },
         "logos": {
             "value": [
                 {
-                    "image": "\/storage\/media\/29\/brand-logo-perfume-1.png",
+                    "image": "/storage/media/29/brand-logo-perfume-1.png",
                     "name": "Partenaire 1"
                 },
                 {
-                    "image": "\/storage\/media\/30\/brand-logo-perfume-2.png",
+                    "image": "/storage/media/30/brand-logo-perfume-2.png",
                     "name": "Partenaire 2"
                 },
                 {
-                    "image": "\/storage\/media\/31\/brand-logo-perfume-4.png",
+                    "image": "/storage/media/31/brand-logo-perfume-4.png",
                     "name": "Partenaire 3"
                 },
                 {
-                    "image": "\/storage\/media\/32\/brand-logo-perfume-5.png",
+                    "image": "/storage/media/32/brand-logo-perfume-5.png",
                     "name": "Partenaire 4"
                 },
                 {
-                    "image": "\/storage\/media\/33\/brand-logo-perfume-6.png",
+                    "image": "/storage/media/33/brand-logo-perfume-6.png",
                     "name": "Partenaire 5"
                 }
             ],
@@ -265,18 +265,18 @@
             "value": [
                 {
                     "icon": "sparkles",
-                    "title": "Fragrance Reviews",
-                    "description": "In-depth reviews of the latest and classic scents"
+                    "title": "Avis parfums",
+                    "description": "Nos avis sur les grands classiques et les nouveautés"
                 },
                 {
                     "icon": "heart",
-                    "title": "Scent Stories",
-                    "description": "The inspiration and history behind iconic fragrances"
+                    "title": "Histoires de parfums",
+                    "description": "L'inspiration et l'histoire des parfums iconiques"
                 },
                 {
                     "icon": "star",
-                    "title": "Style Tips",
-                    "description": "How to choose and wear fragrances for every occasion"
+                    "title": "Conseils",
+                    "description": "Bien choisir et porter son parfum selon les occasions"
                 }
             ],
             "type": "array"
@@ -284,30 +284,30 @@
     },
     "footer": {
         "description": {
-            "value": "Your premier destination for luxury fragrances and perfumes. Curating the world's finest scents from prestigious houses and emerging artisan perfumers.",
+            "value": "Votre boutique de parfums de confiance : une sélection de fragrances pour toutes les occasions.",
             "type": "textarea"
         },
         "menu1": {
             "title": {
-                "value": "Fragrance Services",
+                "value": "Nos services",
                 "type": "text"
             },
             "links": {
                 "value": [
                     {
-                        "name": "Scent Consultation",
+                        "name": "Conseils personnalisés",
                         "href": "#"
                     },
                     {
-                        "name": "Fragrance Samples",
+                        "name": "Échantillons",
                         "href": "#"
                     },
                     {
-                        "name": "Gift Services",
+                        "name": "Idées cadeaux",
                         "href": "#"
                     },
                     {
-                        "name": "Fragrance Care",
+                        "name": "Bien conserver son parfum",
                         "href": "#"
                     }
                 ],
@@ -316,21 +316,21 @@
         },
         "menu2": {
             "title": {
-                "value": "Company",
+                "value": "La boutique",
                 "type": "text"
             },
             "links": {
                 "value": [
                     {
-                        "name": "Our Story",
+                        "name": "Notre histoire",
                         "href": "#"
                     },
                     {
-                        "name": "Perfumers",
+                        "name": "Nos marques",
                         "href": "#"
                     },
                     {
-                        "name": "Sustainability",
+                        "name": "Nos engagements",
                         "href": "#"
                     },
                     {
@@ -343,15 +343,15 @@
         },
         "contact": {
             "address": {
-                "value": "456 Perfume Boulevard, Scent District, NY 10019",
+                "value": "Livraison à domicile",
                 "type": "textarea"
             },
             "phone": {
-                "value": "+1 (555) 372-3687",
+                "value": "Service client à votre écoute",
                 "type": "text"
             },
             "email": {
-                "value": "hello@fragrancehouse.com",
+                "value": "contact@votreboutique.com",
                 "type": "email"
             }
         },

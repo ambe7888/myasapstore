@@ -339,7 +339,7 @@ const { props } = usePage();
                               </td>
                             </tr>
                           )}
-                          {orderData.discount && orderData.discount > 0 && (
+                          {orderData.discount > 0 && (
                             <tr>
                               <td colSpan={3} className="px-6 py-4 text-right text-sm text-green-600">
                                 Remise {orderData.coupon_code && `(${orderData.coupon_code})`}
@@ -349,7 +349,7 @@ const { props } = usePage();
                               </td>
                             </tr>
                           )}
-                          {orderData.shipping && orderData.shipping > 0 && (
+                          {orderData.shipping > 0 && (
                             <tr>
                               <td colSpan={3} className="px-6 py-4 text-right text-sm text-slate-600">Livraison</td>
                               <td className="px-6 py-4 text-right text-sm text-slate-600">
@@ -357,7 +357,7 @@ const { props } = usePage();
                               </td>
                             </tr>
                           )}
-                          {orderData.tax && orderData.tax > 0 && (
+                          {orderData.tax > 0 && (
                             <tr>
                               <td colSpan={3} className="px-6 py-4 text-right text-sm text-slate-600">
                                 Taxe

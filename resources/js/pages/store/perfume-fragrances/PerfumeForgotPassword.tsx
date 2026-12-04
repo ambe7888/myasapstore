@@ -36,7 +36,7 @@ export default function PerfumeForgotPassword({
 
   return (
     <>
-      <Head title={`Forgot Password - ${store.name}`} />
+      <Head title={`Mot de passe oublié - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -92,7 +92,7 @@ export default function PerfumeForgotPassword({
                   disabled={processing}
                   className="w-full bg-purple-800 text-white py-3 px-4 rounded-xl font-medium hover:bg-purple-900 focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-colors duration-300 disabled:opacity-50"
                 >
-                  {processing ? 'Sending...' : 'Send Reset Link'}
+                  {processing ? "Envoi..." : "Envoyer le lien"}
                 </button>
               </form>
               

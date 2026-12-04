@@ -37,7 +37,7 @@ export default function PerfumeBrandLogoSlider({ content }: PerfumeBrandLogoSlid
           </div>
           
           <h2 className="text-2xl font-light text-purple-800 mb-4">
-            {content?.title || 'Prestigious Partners'}
+            {content?.title || "Nos partenaires"}
           </h2>
           
           <p className="text-gray-600 max-w-2xl mx-auto">

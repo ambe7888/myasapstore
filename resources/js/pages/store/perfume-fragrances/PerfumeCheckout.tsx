@@ -118,8 +118,8 @@ function PerfumeCheckout({
   // Checkout steps
   const steps = [
     { id: 'shipping', name: "Livraison", icon: Package },
-    { id: 'review', name: 'Review', icon: ShoppingCart },
-    { id: 'payment', name: 'Payment', icon: CreditCard },
+    { id: 'review', name: "Vérification", icon: ShoppingCart },
+    { id: 'payment', name: "Paiement", icon: CreditCard },
   ];
   
   const [currentStep, setCurrentStep] = useState('shipping');
@@ -676,7 +676,7 @@ function PerfumeCheckout({
                               shippingErrors.shippingState ? 'border-red-500' : 'border-gray-300'
                             }`}
                           >
-                            <option value="">{loadingStates ? 'Loading...' : "Sélectionnez une région"}</option>
+                            <option value="">{loadingStates ? "Chargement..." : "Sélectionnez une région"}</option>
                             {states.map((state: any) => (
                               <option key={state.id} value={state.id}>
                                 {state.name}
@@ -706,7 +706,7 @@ function PerfumeCheckout({
                               shippingErrors.shippingCity ? 'border-red-500' : 'border-gray-300'
                             }`}
                           >
-                            <option value="">{loadingCities ? 'Loading...' : "Sélectionnez une ville"}</option>
+                            <option value="">{loadingCities ? "Chargement..." : "Sélectionnez une ville"}</option>
                             {cities.map((city: any) => (
                               <option key={city.id} value={city.id}>
                                 {city.name}
@@ -767,7 +767,7 @@ function PerfumeCheckout({
                                         <div>
                                           <span className="block text-sm font-medium text-gray-900">{method.name}</span>
                                           <span className="block text-sm text-gray-600">
-                                            {method.description || (method.delivery_time ? `Delivery in ${method.delivery_time}` : "Livraison standard")}
+                                            {method.description || (method.delivery_time ? `Livraison sous ${method.delivery_time}` : "Livraison standard")}
                                           </span>
                                         </div>
                                         <span className="text-lg font-medium text-purple-800">
@@ -788,7 +788,7 @@ function PerfumeCheckout({
                       {/* Adresse exacte de livraison (Rue, Maison, Repère) */}
                         <div className="mt-8">
                           <label htmlFor="shipping-street" className="block text-sm font-medium text-gray-700 mb-2">
-                            Address *
+                            Adresse *
                           </label>
                           <input
                             id="shipping-street"
@@ -1059,7 +1059,7 @@ function PerfumeCheckout({
                               razorpay: 'Razorpay',
                               paystack: 'Paystack',
                               flutterwave: 'Flutterwave',
-                              bank: 'Bank Transfer',
+                              bank: "Virement bancaire",
                               mercadopago: 'MercadoPago',
                               paytabs: 'PayTabs',
                               skrill: 'Skrill',
@@ -1101,7 +1101,7 @@ function PerfumeCheckout({
                                       {methodNames[method] || method.charAt(0).toUpperCase() + method.slice(1)}
                                     </span>
                                     <span className="block text-sm text-gray-600">
-                                      {method === 'bank' ? "Effectuez le virement sur notre compte bancaire" : `Pay securely with ${methodNames[method] || method}`}
+                                      {method === 'bank' ? "Effectuez le virement sur notre compte bancaire" : `Payer en toute sécurité avec ${methodNames[method] || method}`}
                                     </span>
                                   </label>
                                 </div>
@@ -1191,7 +1191,7 @@ function PerfumeCheckout({
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-white truncate">{item.name}</p>
-                            <p className="text-sm text-purple-200">Qty: {item.quantity}</p>
+                            <p className="text-sm text-purple-200">Qté : {item.quantity}</p>
                           </div>
                           <p className="text-sm font-medium text-amber-400">
                             {formatCurrency(parseFloat(itemPrice) * item.quantity, storeSettings, currencies)}

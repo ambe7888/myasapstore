@@ -294,19 +294,19 @@ export default function FurnitureOrderConfirmation({
                             <span>{formatCurrency(orderData.subtotal, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.discount && orderData.discount > 0 && (
+                        {orderData.discount > 0 && (
                           <div className="flex justify-between text-green-600">
                             <span>Remise {orderData.coupon_code && `(${orderData.coupon_code})`}</span>
                             <span>-{formatCurrency(orderData.discount, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.shipping && orderData.shipping > 0 && (
+                        {orderData.shipping > 0 && (
                           <div className="flex justify-between text-slate-700">
                             <span>Livraison</span>
                             <span>{formatCurrency(orderData.shipping, storeSettings, currencies)}</span>
                           </div>
                         )}
-                        {orderData.tax && orderData.tax > 0 && (
+                        {orderData.tax > 0 && (
                           <div className="flex justify-between text-slate-700">
                             <span>Taxe</span>
                             <span>{formatCurrency(orderData.tax, storeSettings, currencies)}</span>

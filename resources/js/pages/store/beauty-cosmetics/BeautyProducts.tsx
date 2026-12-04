@@ -203,7 +203,7 @@ export default function BeautyProducts({
 
   return (
     <>
-      <Head title={`Products - ${store.name || 'Beauty Store'}`} />
+      <Head title={`Nos produits - ${store.name || 'Boutique'}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -255,7 +255,7 @@ export default function BeautyProducts({
                 <div className="flex items-center justify-between mb-8">
                   <h3 className="text-xl font-bold text-rose-800 flex items-center">
                     <Filter className="w-5 h-5 mr-2 text-rose-600" />
-                    Beauty Filters
+                    Filtres
                   </h3>
                   <button
                     onClick={clearFilters}
@@ -652,7 +652,7 @@ export default function BeautyProducts({
                   <div className="text-gray-500 mb-6">
                     <Sparkles className="h-16 w-16 mx-auto mb-6 opacity-50 text-rose-300" />
                     <h3 className="text-xl font-semibold mb-3 text-gray-700">Aucun produit trouvé</h3>
-                    <p className="text-gray-600">{t("Try adjusting your filters or search terms")} to discover more products</p>
+                    <p className="text-gray-600">Essayez de modifier vos filtres ou votre recherche pour découvrir plus de produits</p>
                   </div>
                   <button
                     onClick={clearFilters}

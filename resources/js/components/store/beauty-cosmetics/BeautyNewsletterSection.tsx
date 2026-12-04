@@ -142,7 +142,7 @@ function BeautyNewsletterSection({ content }: BeautyNewsletterSectionProps) {
 
               {/* Privacy Text */}
               <div className="mt-6 flex items-center justify-center space-x-4 text-sm text-gray-500">
-                {(content?.privacy_features || ['✓ No spam, ever', '✓ Unsubscribe anytime', '✓ 50K+ happy subscribers']).map((feature, index) => (
+                {(content?.privacy_features || ['✓ Pas de spam', '✓ Désinscription à tout moment']).map((feature, index) => (
                   <span key={index}>{feature}</span>
                 ))}
               </div>

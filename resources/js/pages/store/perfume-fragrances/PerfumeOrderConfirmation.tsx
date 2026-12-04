@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -112,7 +113,7 @@ const { props } = usePage();
       country: ''
     },
     payment_method: "Paiement à la livraison",
-    shipping_method: 'Standard Livraison'
+    shipping_method: "Livraison standard"
   };
   
   const orderData = order || defaultOrder;
@@ -135,7 +136,7 @@ const { props } = usePage();
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
@@ -247,7 +248,7 @@ const { props } = usePage();
                 <div className="bg-gradient-to-br from-purple-50 to-stone-50 rounded-3xl p-6 text-center border border-purple-100">
                   <Package className="h-12 w-12 text-purple-800 mx-auto mb-4" />
                   <p className="text-sm font-medium text-purple-800 mb-2">Statut</p>
-                  <p className="text-gray-900 font-medium">{orderData.status}</p>
+                  <p className="text-gray-900 font-medium">{orderStatusLabel(orderData.status)}</p>
                 </div>
                 
                 <div className="bg-gradient-to-br from-purple-50 to-stone-50 rounded-3xl p-6 text-center border border-purple-100">
@@ -280,7 +281,7 @@ const { props } = usePage();
                       <h2 className="text-3xl font-light">Votre sélection</h2>
                     </div>
                     <span className="bg-amber-400 text-purple-900 px-4 py-2 rounded-full font-medium text-sm">
-                      {orderData.status}
+                      {orderStatusLabel(orderData.status)}
                     </span>
                   </div>
                 </div>
@@ -306,7 +307,7 @@ const { props } = usePage();
                           <div className="flex-1">
                             <div className="text-xl font-medium text-gray-900">{item.name}</div>
                             <div className="text-sm text-gray-600 mt-1">Quantité : {item.quantity}</div>
-                            <div className="text-sm text-gray-600">Unit Prix : {formatCurrency(item.price, storeSettings, currencies)}</div>
+                            <div className="text-sm text-gray-600">Prix unitaire : {formatCurrency(item.price, storeSettings, currencies)}</div>
                           </div>
                           <div className="text-2xl font-medium text-purple-800">
                             {formatCurrency(itemTotal, storeSettings, currencies)}
@@ -325,19 +326,19 @@ const { props } = usePage();
                           <span className="font-medium text-white">{formatCurrency(orderData.subtotal, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.discount && orderData.discount > 0 && (
+                      {orderData.discount > 0 && (
                         <div className="flex justify-between text-green-400 border-b border-purple-700 pb-2">
                           <span className="font-medium">Remise {orderData.coupon_code && `(${orderData.coupon_code})`}</span>
                           <span className="font-medium">-{formatCurrency(orderData.discount, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.shipping && orderData.shipping > 0 && (
+                      {orderData.shipping > 0 && (
                         <div className="flex justify-between text-purple-200 border-b border-purple-700 pb-2">
                           <span className="font-medium">Livraison</span>
                           <span className="font-medium text-white">{formatCurrency(orderData.shipping, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.tax && orderData.tax > 0 && (
+                      {orderData.tax > 0 && (
                         <div className="flex justify-between text-purple-200 border-b border-purple-700 pb-2">
                           <span className="font-medium">Taxe</span>
                           <span className="font-medium text-white">{formatCurrency(orderData.tax, storeSettings, currencies)}</span>

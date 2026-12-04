@@ -1,0 +1,1 @@
+const o={pending:"En attente",processing:"En préparation",confirmed:"Confirmée",shipped:"Expédiée",delivered:"Livrée",completed:"Terminée",cancelled:"Annulée",canceled:"Annulée",refunded:"Remboursée",failed:"Échouée",paid:"Payée",unpaid:"Non payée",on_hold:"En suspens","on hold":"En suspens"};function r(n){const e=String(n??"");return o[e.trim().toLowerCase()]||e}export{r as o};

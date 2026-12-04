@@ -156,7 +156,7 @@ function PerfumeCartContent({
                                       <div className={`w-1.5 h-1.5 rounded-full ${
                                         item.stock > 0 ? 'bg-green-500' : 'bg-red-500'
                                       }`}></div>
-                                      <span>{item.stock > 0 ? `${item.stock} available` : "Rupture de stock"}</span>
+                                      <span>{item.stock > 0 ? `${item.stock} disponible${item.stock > 1 ? 's' : ''}` : "Rupture de stock"}</span>
                                     </div>
                                   </div>
                                   
@@ -207,7 +207,7 @@ function PerfumeCartContent({
                               
                               {/* Quantity Controls */}
                               <div className="flex items-center space-x-3">
-                                <span className="text-sm text-gray-600">Qty:</span>
+                                <span className="text-sm text-gray-600">Qté :</span>
                                 <button
                                   onClick={() => handleQuantityChange(item, item.quantity - 1)}
                                   disabled={loading || item.quantity <= 1 || processingItems.has(item.id)}
@@ -301,7 +301,7 @@ function PerfumeCartContent({
                   href={generateStoreUrl('store.products', store)}
                   className="inline-flex items-center px-8 py-4 bg-purple-800 text-white rounded-full font-medium hover:bg-purple-900 transition-colors duration-300"
                 >
-                  <span>Start Shopping</span>
+                  <span>Découvrir nos produits</span>
                   <svg className="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
                   </svg>
@@ -335,7 +335,7 @@ function PerfumeCartContent({
 export default function PerfumeCart(props: PerfumeCartProps) {
   return (
     <>
-      <Head title={`Shopping Cart - ${props.store.name}`} />
+      <Head title={`Panier - ${props.store.name}`} />
       <CartProvider storeId={props.store.id} isLoggedIn={props.isLoggedIn}>
         <WishlistProvider>
           <PerfumeCartContent {...props} />

@@ -11,7 +11,7 @@ interface PerfumeBlogSectionProps {
 
 export default function PerfumeBlogSection({ posts = [], content, store }: PerfumeBlogSectionProps) {
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -29,7 +29,7 @@ export default function PerfumeBlogSection({ posts = [], content, store }: Perfu
           </div>
           
           <h2 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-            {content?.title || 'Fragrance Journal'}
+            {content?.title || "Actualités & Conseils"}
           </h2>
           
           <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">
@@ -113,7 +113,7 @@ export default function PerfumeBlogSection({ posts = [], content, store }: Perfu
                       <div className="flex items-center space-x-4 text-sm text-gray-500">
                         <time>{formatDate(posts[0].created_at)}</time>
                         <span>•</span>
-                        <span>{posts[0].read_time || '5'} min read</span>
+                        <span>{posts[0].read_time || '5'} min de lecture</span>
                       </div>
                       
                       <h3 className="text-3xl font-light text-gray-900 group-hover:text-purple-800 transition-colors duration-300">
@@ -163,7 +163,7 @@ export default function PerfumeBlogSection({ posts = [], content, store }: Perfu
                         <div className="flex items-center space-x-4 text-sm text-gray-500">
                           <time>{formatDate(post.created_at)}</time>
                           <span>•</span>
-                          <span>{post.read_time || '3'} min read</span>
+                          <span>{post.read_time || '3'} min de lecture</span>
                           {post.category && (
                             <>
                               <span>•</span>

@@ -11,10 +11,10 @@ interface PerfumeCTASectionProps {
 export default function PerfumeCTASection({ content, ctaBoxes, bottomSection }: PerfumeCTASectionProps) {
   const store = (usePage().props as any).store;
   const boxes = ctaBoxes?.value || ctaBoxes || content?.cta_boxes?.value || content?.cta_boxes || [
-    { icon: 'nose', title: 'Scent Profiling', subtitle: "Trouvez ce qui vous correspond" },
-    { icon: 'star', title: 'VIP Rewards', subtitle: "Avantages exclusifs" },
+    { icon: 'nose', title: "Conseils personnalisés", subtitle: "Trouvez ce qui vous correspond" },
+    { icon: 'star', title: "Avantages fidélité", subtitle: "Avantages exclusifs" },
     { icon: 'truck', title: "Livraison soignée", subtitle: "Emballage et livraison soignés" },
-    { icon: 'users', title: 'Fragrance Concierge', subtitle: "Service personnalisé" }
+    { icon: 'users', title: "Service client", subtitle: "Service personnalisé" }
   ];
 
   const getIcon = (iconName: string) => {
@@ -66,7 +66,7 @@ export default function PerfumeCTASection({ content, ctaBoxes, bottomSection }: 
           </div>
           
           <h2 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-            {content?.title || 'Luxury Experience'}
+            {content?.title || "Une expérience d'exception"}
           </h2>
           
           <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">
@@ -140,7 +140,7 @@ export default function PerfumeCTASection({ content, ctaBoxes, bottomSection }: 
                   href={formatCustomLink(bottomSection?.primary_button_link?.value || bottomSection?.primary_button_link || content?.primary_button_link, store, '/consultation')}
                   className="inline-flex items-center px-8 py-4 bg-purple-800 text-white rounded-full font-medium hover:bg-purple-900 transition-colors duration-300"
                 >
-                  <span>{bottomSection?.primary_button_text?.value || bottomSection?.primary_button_text || content?.primary_button_text || 'Book Consultation'}</span>
+                  <span>{bottomSection?.primary_button_text?.value || bottomSection?.primary_button_text || content?.primary_button_text || "Nous contacter"}</span>
                   <svg className="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
                   </svg>
@@ -150,7 +150,7 @@ export default function PerfumeCTASection({ content, ctaBoxes, bottomSection }: 
                   href={formatCustomLink(bottomSection?.secondary_button_link?.value || bottomSection?.secondary_button_link || content?.secondary_button_link, store, '/fragrance-quiz')}
                   className="inline-flex items-center px-8 py-4 border-2 border-purple-800 text-purple-800 rounded-full font-medium hover:bg-purple-800 hover:text-white transition-colors duration-300"
                 >
-                  <span>{bottomSection?.secondary_button_text?.value || bottomSection?.secondary_button_text || content?.secondary_button_text || 'Take Fragrance Quiz'}</span>
+                  <span>{bottomSection?.secondary_button_text?.value || bottomSection?.secondary_button_text || content?.secondary_button_text || "Voir nos parfums"}</span>
                 </a>
               </div>
             </div>

@@ -98,7 +98,7 @@ export default function BeautyBlogPost({
                     <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
                   </svg>
                   <span>
-                    {new Date(post.published_at).toLocaleDateString('en-US', {
+                    {new Date(post.published_at).toLocaleDateString('fr-FR', {
                       year: 'numeric',
                       month: 'long',
                       day: 'numeric'
@@ -154,7 +154,7 @@ export default function BeautyBlogPost({
                   </div>
                   
                   <div className="flex items-center space-x-4">
-                    <span className="text-sm text-gray-500">Share:</span>
+                    <span className="text-sm text-gray-500">Partager :</span>
                     <div className="flex space-x-3">
                       <button className="w-8 h-8 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center hover:bg-rose-200 transition-colors">
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">

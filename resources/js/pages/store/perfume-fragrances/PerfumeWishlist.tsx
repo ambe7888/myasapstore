@@ -88,7 +88,7 @@ function PerfumeWishlistContent({
               <>
                 <div className="flex items-center justify-between mb-12">
                   <h2 className="text-2xl font-light text-gray-900">
-                    {items.length} Saved {items.length === 1 ? 'Fragrance' : 'Fragrances'}
+                    {items.length} produit{items.length === 1 ? '' : 's'} enregistré{items.length === 1 ? '' : 's'}
                   </h2>
                   <div className="flex items-center space-x-4">
                     <button 
@@ -259,7 +259,7 @@ function PerfumeWishlistContent({
 export default function PerfumeWishlist(props: PerfumeWishlistProps) {
   return (
     <>
-      <Head title={`Wishlist - ${props.store.name}`} />
+      <Head title={`Favoris - ${props.store.name}`} />
       <CartProvider storeId={props.store.id} isLoggedIn={props.isLoggedIn}>
         <WishlistProvider>
           <PerfumeWishlistContent {...props} />

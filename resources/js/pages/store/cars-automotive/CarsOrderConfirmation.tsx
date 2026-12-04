@@ -327,19 +327,19 @@ const { props } = usePage();
                           <span className="font-black text-white">{formatCurrency(orderData.subtotal, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.discount && orderData.discount > 0 && (
+                      {orderData.discount > 0 && (
                         <div className="flex justify-between text-green-400 border-b border-gray-700 pb-2">
                           <span className="font-bold tracking-wider uppercase">Remise {orderData.coupon_code && `(${orderData.coupon_code})`}</span>
                           <span className="font-black">-{formatCurrency(orderData.discount, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.shipping && orderData.shipping > 0 && (
+                      {orderData.shipping > 0 && (
                         <div className="flex justify-between text-gray-300 border-b border-gray-700 pb-2">
                           <span className="font-bold tracking-wider uppercase">Livraison</span>
                           <span className="font-black text-white">{formatCurrency(orderData.shipping, storeSettings, currencies)}</span>
                         </div>
                       )}
-                      {orderData.tax && orderData.tax > 0 && (
+                      {orderData.tax > 0 && (
                         <div className="flex justify-between text-gray-300 border-b border-gray-700 pb-2">
                           <span className="font-bold tracking-wider uppercase">Taxe</span>
                           <span className="font-black text-white">{formatCurrency(orderData.tax, storeSettings, currencies)}</span>

@@ -50,7 +50,7 @@ export default function PerfumeCategorySection({ categories = [], content }: Per
                   
                   {/* Product Count Badge */}
                   <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-purple-800 px-3 py-1 rounded-full text-sm font-medium">
-                    {category.products_count || 0} Items
+                    {category.products_count || 0} article{(category.products_count || 0) > 1 ? 's' : ''}
                   </div>
                   
                   {/* Hover Icon */}

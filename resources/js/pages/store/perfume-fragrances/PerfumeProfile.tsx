@@ -83,7 +83,7 @@ export default function PerfumeProfile({
   
   return (
     <>
-      <Head title={`My Profile - ${store.name}`} />
+      <Head title={`Mon profil - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -101,7 +101,7 @@ export default function PerfumeProfile({
           <div className="container mx-auto px-4">
             <div className="text-center">
               <h1 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-                My Profile
+                Mon profil
               </h1>
               
               <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">
@@ -261,7 +261,7 @@ export default function PerfumeProfile({
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-purple-800 mb-2">State</label>
+                      <label className="block text-sm font-medium text-purple-800 mb-2">Région</label>
                       {isEditing ? (
                         <input
                           type="text"
@@ -276,7 +276,7 @@ export default function PerfumeProfile({
                       )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-purple-800 mb-2">Postal Code</label>
+                      <label className="block text-sm font-medium text-purple-800 mb-2">Code postal</label>
                       {isEditing ? (
                         <input
                           type="text"
@@ -314,7 +314,7 @@ export default function PerfumeProfile({
                         className="bg-purple-800 hover:bg-purple-900 text-white px-8 py-4 rounded-full font-medium transition-colors disabled:opacity-50 flex items-center shadow-lg hover:shadow-xl transform hover:-translate-y-1"
                       >
                         <Sparkles className="h-5 w-5 mr-2" />
-                        {profileForm.processing ? 'Saving...' : "Enregistrer les modifications"}
+                        {profileForm.processing ? "Enregistrement..." : "Enregistrer les modifications"}
                       </button>
                     </div>
                   )}

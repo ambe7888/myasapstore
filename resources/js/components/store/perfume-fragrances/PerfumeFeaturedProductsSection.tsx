@@ -35,7 +35,7 @@ export default function PerfumeFeaturedProductsSection({
           </div>
           
           <h2 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-            {content?.title || 'Signature Selections'}
+            {content?.title || "Sélection du moment"}
           </h2>
           
           <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">

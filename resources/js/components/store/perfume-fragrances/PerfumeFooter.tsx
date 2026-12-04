@@ -67,9 +67,9 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
               </h3>
               <ul className="space-y-4">
                 {(content?.menu1?.links || [
-                  {name: 'Scent Consultation', href: '/consultation'},
-                  {name: 'Fragrance Samples', href: '/samples'},
-                  {name: "Nos services", href: '/gifts'},
+                  {name: "Conseils personnalisés", href: '/consultation'},
+                  {name: "Échantillons", href: '/samples'},
+                  {name: "Idées cadeaux", href: '/gifts'},
                   {name: "Conseils d'entretien", href: '/care-guide'}
                 ]).map((link, index) => (
                   <li key={index}>
@@ -87,7 +87,7 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
             {/* Menu 2 */}
             <div>
               <h3 className="text-lg font-medium mb-6 text-white">
-                {content?.menu2?.title || 'Company'}
+                {content?.menu2?.title || "La boutique"}
               </h3>
               <ul className="space-y-4">
                 {(content?.menu2?.links || [
@@ -117,7 +117,7 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
                     <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                   </svg>
                   <p className="text-purple-200 leading-relaxed">
-                    {content?.contact?.address?.value || content?.contact?.address || '456 Perfume Boulevard, Scent District, NY 10019'}
+                    {content?.contact?.address?.value || content?.contact?.address || "Livraison à domicile"}
                   </p>
                 </div>
                 
@@ -126,10 +126,10 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
                     <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
                   </svg>
                   <a
-                    href={`tel:${content?.contact?.phone?.value || content?.contact?.phone || '+1 (555) 372-3687'}`}
+                    href={`tel:${content?.contact?.phone?.value || content?.contact?.phone || "Service client à votre écoute"}`}
                     className="text-purple-200 hover:text-amber-400 transition-colors duration-300"
                   >
-                    {content?.contact?.phone?.value || content?.contact?.phone || '+1 (555) 372-3687'}
+                    {content?.contact?.phone?.value || content?.contact?.phone || "Service client à votre écoute"}
                   </a>
                 </div>
                 
@@ -139,10 +139,10 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
                     <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                   </svg>
                   <a
-                    href={`mailto:${content?.contact?.email?.value || content?.contact?.email || 'hello@fragrancehouse.com'}`}
+                    href={`mailto:${content?.contact?.email?.value || content?.contact?.email || "contact@votreboutique.com"}`}
                     className="text-purple-200 hover:text-amber-400 transition-colors duration-300"
                   >
-                    {content?.contact?.email?.value || content?.contact?.email || 'hello@fragrancehouse.com'}
+                    {content?.contact?.email?.value || content?.contact?.email || "contact@votreboutique.com"}
                   </a>
                 </div>
               </div>
@@ -154,7 +154,7 @@ export default function PerfumeFooter({ storeName, logo, content }: PerfumeFoote
         <div className="border-t border-purple-700 py-8">
           <div className="text-center">
             <p className="text-purple-200">
-              {content?.copyright_text?.replace('{year}', currentYear.toString()).replace('{store_name}', storeName || 'Store') || 
+              {content?.copyright_text?.replace('{year}', currentYear.toString()).replace('{store_name}', storeName || 'Boutique') || 
                `© ${currentYear} ${storeName}. All rights reserved.`}
             </p>
           </div>

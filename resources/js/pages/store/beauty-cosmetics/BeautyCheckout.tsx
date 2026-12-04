@@ -115,9 +115,9 @@ export default function BeautyCheckout({
   };
   
   const steps = [
-    { id: 'shipping', name: 'Shipping', icon: MapPin },
-    { id: 'review', name: 'Review', icon: Check },
-    { id: 'payment', name: 'Payment', icon: Lock },
+    { id: 'shipping', name: "Livraison", icon: MapPin },
+    { id: 'review', name: "Vérification", icon: Check },
+    { id: 'payment', name: "Paiement", icon: Lock },
   ];
   
   const [currentStep, setCurrentStep] = useState('shipping');
@@ -575,7 +575,7 @@ export default function BeautyCheckout({
                               shippingErrors.shippingState ? 'border-red-500' : 'border-rose-200'
                             } focus:outline-none focus:border-rose-500 transition-colors bg-white/80`}
                           >
-                            <option value="">{loadingStates ? 'Loading...' : "Sélectionnez une région"}</option>
+                            <option value="">{loadingStates ? "Chargement..." : "Sélectionnez une région"}</option>
                             {states.map((state: any) => (
                               <option key={state.id} value={state.id}>
                                 {state.name}
@@ -605,7 +605,7 @@ export default function BeautyCheckout({
                               shippingErrors.shippingCity ? 'border-red-500' : 'border-rose-200'
                             } focus:outline-none focus:border-rose-500 transition-colors bg-white/80`}
                           >
-                            <option value="">{loadingCities ? 'Loading...' : "Sélectionnez une ville"}</option>
+                            <option value="">{loadingCities ? "Chargement..." : "Sélectionnez une ville"}</option>
                             {cities.map((city: any) => (
                               <option key={city.id} value={city.id}>
                                 {city.name}
@@ -620,7 +620,7 @@ export default function BeautyCheckout({
                         {/* ZIP/Postal Code */}
                         <div className="hidden">
                           <label htmlFor="shipping-zip" className="block text-sm font-medium text-gray-900 mb-3">
-                            ZIP / Postal Code *
+                            Code postal *
                           </label>
                           <input
                             id="shipping-zip"
@@ -666,7 +666,7 @@ export default function BeautyCheckout({
                                         <div>
                                           <span className="block font-medium text-gray-900">{method.name}</span>
                                           <span className="block text-sm text-gray-600">
-                                            {method.description || (method.delivery_time ? `Delivery in ${method.delivery_time}` : "Livraison standard")}
+                                            {method.description || (method.delivery_time ? `Livraison sous ${method.delivery_time}` : "Livraison standard")}
                                           </span>
                                           {method.min_order_amount > 0 && (
                                             <span className="block text-xs text-gray-500 mt-1">
@@ -694,7 +694,7 @@ export default function BeautyCheckout({
                       {/* Adresse exacte de livraison (Rue, Maison, Repère) */}
                         <div className="mt-8">
                           <label htmlFor="shipping-street" className="block text-sm font-medium text-gray-900 mb-3">
-                            Address *
+                            Adresse *
                           </label>
                           <input
                             id="shipping-street"
@@ -783,7 +783,7 @@ export default function BeautyCheckout({
                                 </div>
                                 <div className="flex-1">
                                   <div className="font-medium text-gray-900">{item.name}</div>
-                                  <div className="text-sm text-gray-600">Qty: {item.quantity}</div>
+                                  <div className="text-sm text-gray-600">Qté : {item.quantity}</div>
                                 </div>
                                 <div className="font-semibold text-rose-600">
                                   {formatCurrency(itemTotal, storeSettings, currencies)}
@@ -1113,7 +1113,7 @@ export default function BeautyCheckout({
                           </div>
                           <div className="flex-1 min-w-0">
                             <h3 className="text-sm font-medium text-white truncate">{item.name}</h3>
-                            <p className="text-xs text-white/70">Qty {item.quantity}</p>
+                            <p className="text-xs text-white/70">Qté : {item.quantity}</p>
                           </div>
                           <p className="text-sm font-medium text-white">
                             {formatCurrency(parseFloat(itemPrice) * item.quantity, storeSettings, currencies)}

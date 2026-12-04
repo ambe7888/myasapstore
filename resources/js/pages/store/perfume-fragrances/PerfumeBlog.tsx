@@ -31,7 +31,7 @@ export default function PerfumeBlog({
   customPages = [],
 }: PerfumeBlogProps) {
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -59,7 +59,7 @@ export default function PerfumeBlog({
           <div className="container mx-auto px-4">
             <div className="text-center">
               <h1 className="text-4xl lg:text-5xl font-light text-purple-800 mb-6">
-                Fragrance Journal
+                Actualités & Conseils
               </h1>
               <p className="text-xl text-gray-600 max-w-3xl mx-auto font-light leading-relaxed">
                 Retrouvez nos conseils, nos idées et les actualités de la boutique.
@@ -106,7 +106,7 @@ export default function PerfumeBlog({
                           {post.read_time && (
                             <>
                               <span>•</span>
-                              <span>{post.read_time} min read</span>
+                              <span>{post.read_time} min de lecture</span>
                             </>
                           )}
                         </div>

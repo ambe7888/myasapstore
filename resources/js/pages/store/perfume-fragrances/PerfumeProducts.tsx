@@ -201,7 +201,7 @@ export default function PerfumeProducts({
 
   return (
     <>
-      <Head title={`Fragrance Collection - ${store.name || 'Perfume Store'}`} />
+      <Head title={`Nos parfums - ${store.name || 'Boutique'}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -220,7 +220,7 @@ export default function PerfumeProducts({
             <div className="flex items-center text-sm">
               <Link href={generateStoreUrl('store.home', store)} className="text-purple-600 hover:text-purple-700">{t("Home")}</Link>
               <span className="mx-2 text-purple-400">/</span>
-              <span className="text-gray-900 font-medium">Fragrances</span>
+              <span className="text-gray-900 font-medium">Nos produits</span>
             </div>
           </div>
         </div>
@@ -277,7 +277,7 @@ export default function PerfumeProducts({
                   {/* Categories */}
                   {showFilter('categories') && (<>
                   <div className="mb-6">
-                    <label className="block text-sm font-medium text-gray-700 mb-3">Fragrance Families</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">Catégories</label>
                     <div className="space-y-2 max-h-40 overflow-y-auto">
                       {categories.map((category) => (
                         <label key={category.id} className="flex items-center">
@@ -331,7 +331,7 @@ export default function PerfumeProducts({
                   {showFilter('brands') && (<>
                   {brands.length > 0 && (
                     <div className="mb-6">
-                      <label className="block text-sm font-medium text-gray-700 mb-3">Perfume Houses</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-3">Marques</label>
                       <div className="space-y-2 max-h-40 overflow-y-auto">
                         {brands.map((brand) => (
                           <label key={brand.id} className="flex items-center">

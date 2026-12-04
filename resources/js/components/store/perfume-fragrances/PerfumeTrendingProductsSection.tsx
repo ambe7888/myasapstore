@@ -56,7 +56,7 @@ export default function PerfumeTrendingProductsSection({
                 </svg>
               </div>
               <h3 className="text-3xl font-light text-gray-900 mb-2">500+</h3>
-              <p className="text-gray-600">Premium Fragrances</p>
+              <p className="text-gray-600">Parfums de qualité</p>
             </div>
             
             <div className="text-center p-8 bg-stone-50 rounded-2xl">
@@ -144,7 +144,7 @@ export default function PerfumeTrendingProductsSection({
                 {(designProcess?.steps || [
                   {
                     icon: 'sparkles',
-                    title: 'Curated Selection',
+                    title: "Sélection soignée",
                     description: "Chaque produit est sélectionné avec soin par notre équipe pour sa qualité."
                   },
                   {
@@ -154,7 +154,7 @@ export default function PerfumeTrendingProductsSection({
                   },
                   {
                     icon: 'heart',
-                    title: 'Personal Journey',
+                    title: "Conseil personnalisé",
                     description: "Profitez de notre conseil personnalisé pour trouver ce qui vous correspond."
                   }
                 ]).map((step, index) => (

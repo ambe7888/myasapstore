@@ -42,7 +42,7 @@ function BeautyBlog({
   customPages = [],
 }: BeautyBlogProps) {
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -51,7 +51,7 @@ function BeautyBlog({
 
   return (
     <>
-      <Head title={`Beauty Journal - ${store.name}`} />
+      <Head title={`Blog - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -66,7 +66,7 @@ function BeautyBlog({
         <div className="bg-rose-50 py-20 store-page-header">
           <div className="container mx-auto px-4">
             <div className="text-center">
-              <h1 className="text-5xl font-light text-gray-900 mb-6">Beauty Journal</h1>
+              <h1 className="text-5xl font-light text-gray-900 mb-6">Actualités & Conseils</h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto">
                 Retrouvez nos conseils, nos idées et les actualités de la boutique
               </p>

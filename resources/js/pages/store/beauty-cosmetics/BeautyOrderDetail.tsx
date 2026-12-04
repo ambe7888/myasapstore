@@ -1,4 +1,5 @@
 import React from 'react';
+import { orderStatusLabel } from '@/utils/order-status-label';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -64,7 +65,7 @@ export default function BeautyOrderDetail({
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
@@ -86,7 +87,7 @@ export default function BeautyOrderDetail({
 
   return (
     <>
-      <Head title={`Order #${order.id} - ${store.name}`} />
+      <Head title={`Commande n° ${order.id} - ${store.name}`} />
       
       <StoreLayout
         storeName={store.name}
@@ -108,7 +109,7 @@ export default function BeautyOrderDetail({
                 Détails de la commande
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                Order #{order.id}
+                Commande n° {order.id}
               </p>
             </div>
           </div>
@@ -123,23 +124,23 @@ export default function BeautyOrderDetail({
                   <div className="flex flex-col md:flex-row md:items-center justify-between">
                     <div className="space-y-3">
                       <div className="flex items-center space-x-4">
-                        <h3 className="text-2xl font-medium text-white">Order #{order.id}</h3>
+                        <h3 className="text-2xl font-medium text-white">Commande n° {order.id}</h3>
                         <span className={`px-4 py-2 rounded-full text-sm font-medium ${getStatusColor(order.status)} bg-white/20 text-white backdrop-blur-sm`}>
-                          {order.status}
+                          {orderStatusLabel(order.status)}
                         </span>
                       </div>
                       <div className="flex flex-col md:flex-row md:items-center space-y-2 md:space-y-0 md:space-x-6 text-sm text-white/80">
                         <div className="flex items-center space-x-2">
                           <Calendar className="h-4 w-4" />
-                          <span>Placed on {formatDate(order.date)}</span>
+                          <span>Passée le {formatDate(order.date)}</span>
                         </div>
                         <div className="flex items-center space-x-2">
                           <CreditCard className="h-4 w-4" />
-                          <span>Total: {formatCurrency(order.total, storeSettings, currencies)}</span>
+                          <span>Total : {formatCurrency(order.total, storeSettings, currencies)}</span>
                         </div>
                         <div className="flex items-center space-x-2">
                           <Package className="h-4 w-4" />
-                          <span>{order.items.length} item{order.items.length !== 1 ? 's' : ''}</span>
+                          <span>{order.items.length} article{order.items.length !== 1 ? 's' : ''}</span>
                         </div>
                       </div>
                     </div>
@@ -178,7 +179,7 @@ export default function BeautyOrderDetail({
                           </div>
                           <div className="flex-1">
                             <h4 className="font-semibold text-gray-900 text-lg">{item.name}</h4>
-                            <p className="text-gray-600">Qty: {item.quantity} × {formatCurrency(item.price, storeSettings, currencies)}</p>
+                            <p className="text-gray-600">Quantité : {item.quantity} × {formatCurrency(item.price, storeSettings, currencies)}</p>
                           </div>
                           <div className="text-right">
                             <p className="text-xl font-bold text-rose-600">{formatCurrency(item.price * item.quantity, storeSettings, currencies)}</p>

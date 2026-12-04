@@ -507,17 +507,8 @@ class AuthController extends Controller
         $storeContent = \App\Models\StoreSetting::getSettings($store->id, $store->theme ?? 'default');
         $configuration = \App\Models\StoreConfiguration::getConfiguration($store->id);
         
-        // Use theme-specific reset password page
+        // No theme ships its own reset-password page: the shared one renders inside each theme's layout
         $resetPasswordPage = 'store/auth/reset-password';
-        if ($store->theme === 'fashion') $resetPasswordPage = 'store/fashion/FashionResetPassword';
-        if ($store->theme === 'electronics') $resetPasswordPage = 'store/electronics/ElectronicsResetPassword';
-        if ($store->theme === 'beauty-cosmetics') $resetPasswordPage = 'store/beauty-cosmetics/BeautyResetPassword';
-        if ($store->theme === 'jewelry') $resetPasswordPage = 'store/jewelry/JewelryResetPassword';
-        if ($store->theme === 'watches') $resetPasswordPage = 'store/watches/WatchesResetPassword';
-        if ($store->theme === 'furniture-interior') $resetPasswordPage = 'store/furniture-interior/FurnitureResetPassword';
-        if ($store->theme === 'cars-automotive') $resetPasswordPage = 'store/cars-automotive/CarsResetPassword';
-        if ($store->theme === 'baby-kids') $resetPasswordPage = 'store/baby-kids/BabyKidsResetPassword';
-        if ($store->theme === 'perfume-fragrances') $resetPasswordPage = 'store/perfume-fragrances/PerfumeResetPassword';
         
         return inertia($resetPasswordPage, [
             'store' => [

@@ -360,6 +360,17 @@ class MobileApiController extends Controller
         return response()->json($this->orderPayload($order->load('items.product:id,cover_image'), true));
     }
 
+    /** Cash on delivery: the seller records that the money came in (or undoes it). */
+    public function updateOrderPayment(Request $request, $id)
+    {
+        $order = Order::where('store_id', $this->store()->id)->findOrFail($id);
+        $data = $request->validate(['paid' => 'required|boolean']);
+        $order->payment_status = $data['paid'] ? 'paid' : 'pending';
+        $order->save();
+
+        return response()->json($this->orderPayload($order->load('items.product:id,cover_image'), true));
+    }
+
     public function products(Request $request)
     {
         $query = Product::where('store_id', $this->store()->id);

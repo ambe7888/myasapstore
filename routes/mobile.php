@@ -17,6 +17,7 @@ Route::middleware(MobileAuth::class)->group(function () {
     Route::get('orders', [MobileApiController::class, 'orders']);
     Route::get('orders/{id}', [MobileApiController::class, 'order']);
     Route::post('orders/{id}/status', [MobileApiController::class, 'updateOrderStatus']);
+    Route::post('orders/{id}/payment', [MobileApiController::class, 'updateOrderPayment']);
     Route::get('stores', [MobileApiController::class, 'stores']);
 
     Route::get('products', [MobileApiController::class, 'products']);

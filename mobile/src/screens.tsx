@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable,
-  RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -323,23 +323,40 @@ const FILTERS = ['all', 'pending', 'processing', 'shipped', 'completed', 'cancel
 
 export function OrdersScreen({ navigation, route }: any) {
   const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
+  const [applied, setApplied] = useState(''); // search text actually sent (on submit)
   const [orders, setOrders] = useState<Order[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { if (route.params?.status) setStatus(route.params.status); }, [route.params?.status]);
 
-  const load = useCallback(async () => {
+  const fetchPage = useCallback(async (p: number) => {
     setLoading(true);
-    try { setOrders((await api<{ data: Order[] }>(`/orders?status=${status}`)).data); }
-    catch (e) { fail(e); } finally { setLoading(false); }
-  }, [status]);
+    try {
+      const res = await api<{ data: Order[]; current_page: number; last_page: number; total: number }>(
+        `/orders?status=${status}&search=${encodeURIComponent(applied)}&page=${p}`);
+      setOrders(prev => (p === 1 ? res.data : [...prev, ...res.data]));
+      setPage(res.current_page); setLastPage(res.last_page); setTotal(res.total);
+    } catch (e) { fail(e); } finally { setLoading(false); }
+  }, [status, applied]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  const reload = useCallback(() => fetchPage(1), [fetchPage]);
+
+  useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
-      <Hero title="Commandes" subtitle={`${orders.length} résultat(s)`}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }}>
+      <Hero title="Commandes" subtitle={`${total} commande(s)`}>
+        <View style={s.searchBox}>
+          <Ico n="search" size={18} color="#94a3b8" />
+          <TextInput style={{ flex: 1, color: INK, padding: 0 }} placeholder="Nom, téléphone ou numéro" placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch}
+            onSubmitEditing={() => setApplied(search.trim())} returnKeyType="search" />
+          {search !== '' && <Pressable onPress={() => { setSearch(''); setApplied(''); }} hitSlop={8}><Ico n="close-circle" size={18} color="#94a3b8" /></Pressable>}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
           {FILTERS.map(f => (
             <Pressable key={f} onPress={() => setStatus(f)} style={[s.chipHero, status === f && { backgroundColor: '#fff' }]}>
               <Text style={[s.chipHeroText, status === f && { color: GREEN }]}>{f === 'all' ? 'Toutes' : STATUSES[f].label}</Text>
@@ -351,13 +368,41 @@ export function OrdersScreen({ navigation, route }: any) {
         contentContainerStyle={{ padding: 16 }}
         data={orders}
         keyExtractor={o => String(o.id)}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={loading && page === 1} onRefresh={reload} />}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => { if (!loading && page < lastPage) fetchPage(page + 1); }}
+        ListFooterComponent={loading && page > 1 ? <ActivityIndicator color={GREEN} /> : null}
         ListEmptyComponent={!loading ? <Empty icon="file-tray-outline" text="Aucune commande" /> : null}
         renderItem={({ item }) => <OrderRow order={item} onPress={() => navigation.navigate('OrderDetail', { id: item.id })} />}
       />
     </View>
   );
 }
+
+// Ready-made messages so the seller never types the same thing twice.
+const customerMessage = (o: Order) => {
+  const hello = `Bonjour ${o.customer}, au sujet de votre commande ${o.number} (${money(o.total)}) : `;
+  const byStatus: Record<string, string> = {
+    pending: 'pouvez-vous la confirmer ainsi que votre adresse de livraison ?',
+    processing: 'elle est en cours de préparation.',
+    shipped: 'elle est en route. Merci de rester joignable.',
+    completed: 'merci pour votre achat ! À bientôt.',
+    cancelled: 'elle a été annulée. Contactez-nous pour toute question.',
+  };
+  return hello + (byStatus[o.status] || '');
+};
+
+const courierText = (o: Order) => [
+  `LIVRAISON - Commande ${o.number}`,
+  `Client : ${o.customer}`,
+  `Téléphone : ${o.phone || '-'}`,
+  `Adresse : ${o.address || '-'}`,
+  '',
+  ...(o.items || []).map(i => `${i.quantity} x ${i.name}`),
+  '',
+  o.payment_status === 'paid' ? 'Déjà payée : rien à encaisser.' : `À encaisser : ${money(o.total)}`,
+  o.notes ? `Note : ${o.notes}` : '',
+].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n').trim();
 
 const STEPS = ['pending', 'processing', 'shipped', 'completed'];
 const STEP_LABEL: Record<string, string> = { pending: 'Attente', processing: 'Prépa.', shipped: 'Expédiée', completed: 'Livrée' };
@@ -377,7 +422,11 @@ export function OrderDetailScreen({ route }: any) {
   const setStatus = (status: string) =>
     api<Order>(`/orders/${route.params.id}/status`, { method: 'POST', body: { status } }).then(setOrder).catch(fail);
 
+  const setPaid = (paid: boolean) =>
+    api<Order>(`/orders/${route.params.id}/payment`, { method: 'POST', body: { paid } }).then(setOrder).catch(fail);
+
   if (!order) return <View style={s.center}><ActivityIndicator color={GREEN} /></View>;
+  const paid = order.payment_status === 'paid';
   const wa = (order.whatsapp || order.phone || '').replace(/\D/g, '');
   const stepIdx = STEPS.indexOf(order.status);
   const next = stepIdx >= 0 && stepIdx < STEPS.length - 1 ? STEPS[stepIdx + 1] : null;
@@ -415,7 +464,7 @@ export function OrderDetailScreen({ route }: any) {
           {order.address ? <View style={[s.rowGap, { marginTop: 6, gap: 6 }]}><Ico n="location-outline" size={18} color={MID} /><Text style={{ color: INK, flex: 1 }}>{order.address}</Text></View> : null}
           <View style={[s.row, { marginTop: 10 }]}>
             {order.phone && <Pressable style={[s.action, { backgroundColor: '#2563eb' }]} onPress={() => Linking.openURL(`tel:${order.phone}`)}><View style={s.btnIn}><Ico n="call" size={17} color="#fff" /><Text style={s.buttonText}>Appeler</Text></View></Pressable>}
-            {wa !== '' && <Pressable style={[s.action, { backgroundColor: '#16a34a' }]} onPress={() => Linking.openURL(`https://wa.me/${wa}`)}><View style={s.btnIn}><Ico n="logo-whatsapp" size={17} color="#fff" /><Text style={s.buttonText}>WhatsApp</Text></View></Pressable>}
+            {wa !== '' && <Pressable style={[s.action, { backgroundColor: '#16a34a' }]} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${encodeURIComponent(customerMessage(order))}`)}><View style={s.btnIn}><Ico n="logo-whatsapp" size={17} color="#fff" /><Text style={s.buttonText}>WhatsApp</Text></View></Pressable>}
           </View>
         </View>
 
@@ -434,9 +483,17 @@ export function OrderDetailScreen({ route }: any) {
           <View style={[s.row, { marginTop: 8 }]}><Text style={s.muted}>Livraison</Text><Text style={{ color: INK }}>{money(order.shipping || 0)}</Text></View>
           {order.discount ? <View style={s.row}><Text style={s.muted}>Remise</Text><Text style={{ color: '#16a34a' }}>- {money(order.discount)}</Text></View> : null}
           <View style={[s.row, { marginTop: 4 }]}><Text style={[s.bold, { fontSize: 17 }]}>Total</Text><Text style={[s.bold, { fontSize: 20, color: MID }]}>{money(order.total)}</Text></View>
-          <Text style={s.muted}>Paiement : {order.payment_method} ({order.payment_status})</Text>
+          <Text style={s.muted}>Paiement : {order.payment_method === 'cod' ? 'à la livraison' : order.payment_method} · {paid ? 'payée' : 'non payée'}</Text>
           {order.notes ? <Text style={s.muted}>Note : {order.notes}</Text> : null}
         </View>
+
+        <Pressable style={[s.action, { flex: 0, marginBottom: 10, backgroundColor: paid ? '#94a3b8' : '#059669' }]}
+          onPress={() => Alert.alert(paid ? 'Annuler le paiement ?' : 'Confirmer le paiement ?', money(order.total), [{ text: 'Non', style: 'cancel' }, { text: 'Oui', onPress: () => setPaid(!paid) }])}>
+          <View style={s.btnIn}><Ico n={paid ? 'arrow-undo-outline' : 'cash-outline'} size={18} color="#fff" /><Text style={s.buttonText}>{paid ? 'Marquer non payée' : 'Marquer comme payée'}</Text></View>
+        </Pressable>
+        <Pressable style={[s.action, { flex: 0, marginBottom: 14, backgroundColor: INK }]} onPress={() => Share.share({ message: courierText(order) }).catch(() => {})}>
+          <View style={s.btnIn}><Ico n="bicycle-outline" size={18} color="#fff" /><Text style={s.buttonText}>Envoyer au livreur</Text></View>
+        </Pressable>
 
         <Text style={[s.section, { marginTop: 4 }]}>Changer le statut</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
@@ -650,6 +707,13 @@ export function ProductFormScreen({ route, navigation }: any) {
     } catch (e) { fail(e); } finally { setSaving(false); }
   };
 
+  const shareProduct = async () => {
+    try {
+      const { store } = await api('/me');
+      await Share.share({ message: `${f.name} - ${money(Number(f.sale_price || f.price))}\n${store.url}/product/${id}` });
+    } catch (e) { fail(e); }
+  };
+
   const shown = photo || imageUrl(currentImage);
 
   return (
@@ -688,6 +752,7 @@ export function ProductFormScreen({ route, navigation }: any) {
         </View>
       </View>
       <PrimaryButton label={saving ? 'Enregistrement…' : 'Enregistrer'} disabled={saving} onPress={save} />
+      {id ? <PrimaryButton label="Partager ce produit" color={INK} onPress={shareProduct} /> : null}
     </ScrollView>
   );
 }
@@ -863,6 +928,7 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
         <Row icon="swap-horizontal" label="Changer de boutique" onPress={onSwitchStore} />
         <Row icon="bicycle-outline" label="Zones et prix de livraison" onPress={() => navigation.navigate('Shipping')} />
         <Row icon="folder-outline" label="Catégories" onPress={() => navigation.navigate('Categories')} />
+        <Row icon="share-social-outline" label="Partager ma boutique" hint="WhatsApp, Facebook, SMS…" onPress={() => store?.url && Share.share({ message: `Découvrez ma boutique ${store.name} : ${store.url}` }).catch(() => {})} />
         <Row icon="globe-outline" label="Ouvrir ma boutique en ligne" onPress={() => store?.url && Linking.openURL(store.url)} />
         <Text style={s.group}>Application</Text>
         <Row icon="cloud-download-outline" label="Mises à jour" hint={`Version installée : ${CURRENT_VERSION}`} onPress={onCheckUpdate} />

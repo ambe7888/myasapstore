@@ -112,7 +112,10 @@ class FunnelPublicController extends Controller
             $query->where('status', 'published');
         }
 
-        $funnel = $query->with(['product', 'blocks' => fn($q) => $q->where('is_visible', true)->orderBy('sort_order')])
+        $funnel = $query->with([
+                'product.reviews' => fn($q) => $q->where('is_approved', true)->latest()->limit(6)->with('customer:id,first_name,last_name'),
+                'blocks' => fn($q) => $q->where('is_visible', true)->orderBy('sort_order'),
+            ])
             ->first();
 
         if (!$funnel) {
@@ -144,6 +147,14 @@ class FunnelPublicController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $approvedReviews = $product->reviews ?? collect();
+        $avgRating = $approvedReviews->count() > 0 ? round((float) $approvedReviews->avg('rating'), 1) : 4.9;
+
+        // Defense-in-depth sanitization of custom CSS before serving publicly
+        $safeCss = $funnel->custom_css
+            ? preg_replace('/<\s*\/?\s*(style|script)[^>]*>|expression\s*\(|@import\b/i', '', $funnel->custom_css)
+            : null;
+
         return Inertia::render('store/funnel', [
             'funnel' => [
                 'id'              => $funnel->id,
@@ -151,30 +162,39 @@ class FunnelPublicController extends Controller
                 'seo_title'       => $funnel->seo_title ?: $product->name,
                 'seo_description' => $funnel->seo_description ?: '',
                 'favicon'         => $funnel->favicon ?: $configuration['favicon'] ?? '',
-                'custom_css'      => $funnel->custom_css,
-                'settings'        => $funnel->settings,
+                'custom_css'      => $safeCss,
+                'settings'        => $funnel->settings ?? [],
                 'blocks'          => $funnel->blocks->map(fn($b) => [
                     'id'         => $b->id,
                     'type'       => $b->type,
-                    'settings'   => $b->settings,
+                    'settings'   => $b->settings ?? [],
                 ]),
             ],
             'product' => [
-                'id'          => $product->id,
-                'name'        => $product->name,
-                'description' => $product->description,
-                'price'       => (float) $product->price,
-                'sale_price'  => $product->sale_price ? (float) $product->sale_price : null,
-                'cover_image' => $product->cover_image,
-                'images'      => $product->images,
-                'variants'    => $product->variants ?? [],
-                'stock'       => $product->stock,
+                'id'             => $product->id,
+                'name'           => $product->name,
+                'description'    => $product->description,
+                'price'          => (float) $product->price,
+                'sale_price'     => $product->sale_price ? (float) $product->sale_price : null,
+                'cover_image'    => $product->cover_image,
+                'images'         => $product->images,
+                'variants'       => $product->variants ?? [],
+                'stock'          => $product->stock,
+                'average_rating' => $avgRating,
+                'reviews_count'  => $approvedReviews->count(),
+                'reviews'        => $approvedReviews->map(fn($r) => [
+                    'name'     => trim(($r->customer?->first_name ?? '') . ' ' . ($r->customer?->last_name ?? '')) ?: 'Client vérifié',
+                    'rating'   => (int) $r->rating,
+                    'text'     => $r->content ?: $r->title ?: '',
+                    'verified' => true,
+                ])->values(),
             ],
             'store' => [
-                'id'          => $store->id,
-                'name'        => $store->name,
-                'slug'        => $store->slug,
-                'logo'        => $configuration['logo'] ?? '',
+                'id'            => $store->id,
+                'name'          => $store->name,
+                'slug'          => $store->slug,
+                'phone'         => $store->phone ?? '',
+                'logo'          => $configuration['logo'] ?? '',
                 'primary_color' => $configuration['primary_color'] ?? '',
             ],
             'storeSettings'  => $storeSettings,

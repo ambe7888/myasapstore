@@ -362,6 +362,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('stores/{storeId}/funnels/{funnelId}/edit', [\App\Http\Controllers\ProductFunnelController::class, 'edit'])->name('stores.funnels.edit');
         Route::put('stores/{storeId}/funnels/{funnelId}', [\App\Http\Controllers\ProductFunnelController::class, 'update'])->name('stores.funnels.update');
         Route::put('stores/{storeId}/funnels/{funnelId}/publish', [\App\Http\Controllers\ProductFunnelController::class, 'publish'])->name('stores.funnels.publish');
+        Route::post('stores/{storeId}/funnels/{funnelId}/duplicate', [\App\Http\Controllers\ProductFunnelController::class, 'duplicate'])->name('stores.funnels.duplicate');
         Route::delete('stores/{storeId}/funnels/{funnelId}', [\App\Http\Controllers\ProductFunnelController::class, 'destroy'])->name('stores.funnels.destroy');
         Route::post('stores/{storeId}/funnels/{funnelId}/blocks', [\App\Http\Controllers\ProductFunnelController::class, 'addBlock'])->name('stores.funnels.blocks.add');
         

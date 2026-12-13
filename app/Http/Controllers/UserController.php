@@ -16,6 +16,33 @@ class UserController extends BaseController
     /**
      * Display a listing of the resource.
      */
+    /** Account that owns the team: the company itself, or the company that created this staff member. */
+    private function teamOwnerId(): int
+    {
+        $auth = Auth::user();
+
+        return in_array($auth->type, ['superadmin', 'company']) ? (int) $auth->id : (int) $auth->created_by;
+    }
+
+    /** Only the superadmin, or the company that created this user, may change it. */
+    private function authorizeUser(User $user): void
+    {
+        $auth = Auth::user();
+        if ($auth->type === 'superadmin') {
+            abort_if($user->type === 'superadmin' && $user->id !== $auth->id, 403);
+
+            return;
+        }
+        abort_unless((int) $user->created_by === $this->teamOwnerId() && $user->id !== $auth->id && $user->type !== 'superadmin', 403);
+    }
+
+    /** A role this team may hand out (its own, never a system role). */
+    private function assignableRole($roleId): ?Role
+    {
+        return Role::where('id', $roleId)->where('created_by', $this->teamOwnerId())
+            ->whereNotIn('name', ['superadmin', 'super admin', 'company'])->first();
+    }
+
     public function index(Request $request)
     {
         $authUser     = Auth::user();
@@ -138,6 +165,11 @@ class UserController extends BaseController
             $created_by = auth()->id();
         }
         
+        $role = $this->assignableRole($request->roles);
+        if (!$role) {
+            return redirect()->back()->withErrors(['roles' => __('Invalid role.')]);
+        }
+
         $user = User::create([
             'name'       => $request->name,
             'email'      => $request->email,
@@ -147,11 +179,7 @@ class UserController extends BaseController
             'current_store' => getCurrentStoreId($authUser),
         ]);
 
-        if ($user && $request->roles) {
-            // Convert role names to IDs for syncing
-            $role = Role::where('id', $request->roles)
-            ->where('created_by', $created_by)->first();
-            
+        if ($user) {
             $user->roles()->sync([$role->id]);
             $user->type = $role->name;
             $user->save();
@@ -174,6 +202,7 @@ class UserController extends BaseController
      */
     public function update(UserRequest $request, User $user)
     {
+        $this->authorizeUser($user);
         if ($user) {
             $user->name  = $request->name;
             $user->email = $request->email;            
@@ -185,9 +214,13 @@ class UserController extends BaseController
                 } else {
                     $created_by = auth()->id();
                 }
-                $role = Role::where('id', $request->roles)
-                ->where('created_by', $created_by)->first();
-                
+                $role = Auth::user()->type === 'superadmin'
+                    ? Role::where('id', $request->roles)->where('created_by', $created_by)->first()
+                    : $this->assignableRole($request->roles);
+                if (!$role) {
+                    return redirect()->back()->withErrors(['roles' => __('Invalid role.')]);
+                }
+
                 $user->roles()->sync([$role->id]);
                 $user->type = $role->name;
             }
@@ -203,6 +236,7 @@ class UserController extends BaseController
      */
     public function destroy(User $user)
     {
+        $this->authorizeUser($user);
         if ($user) {
             $user->delete();
             return redirect()->route('users.index')->with('success', __('User deleted with roles'));
@@ -215,6 +249,7 @@ class UserController extends BaseController
      */
     public function resetPassword(Request $request, User $user)
     {
+        $this->authorizeUser($user);
         $request->validate([
             'password' => 'required|min:8|confirmed',
         ]);
@@ -230,6 +265,7 @@ class UserController extends BaseController
      */
     public function toggleStatus(User $user)
     {
+        $this->authorizeUser($user);
         $authUser = Auth::user();
         $newStatus = $user->status === 'active' ? 'inactive' : 'active';
         

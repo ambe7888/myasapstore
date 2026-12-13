@@ -15,6 +15,17 @@ class RoleController extends BaseController
     /**
      * Display a listing of the resource.
      */
+    /** Only the superadmin, or the team that created this role, may change it. */
+    private function authorizeRole(Role $role): void
+    {
+        $auth = Auth::user();
+        if ($auth->type === 'superadmin') {
+            return;
+        }
+        $owner = $auth->type === 'company' ? (int) $auth->id : (int) $auth->created_by;
+        abort_unless($role->created_by !== null && (int) $role->created_by === $owner, 403);
+    }
+
     public function index()
     {
         $roles = Role::withPermissionCheck()->with(['permissions', 'creator'])->latest()->paginate(10);
@@ -375,7 +386,7 @@ class RoleController extends BaseController
         $user = Auth::user();
         
         // For regular users, use their company creator's ID
-        $createdBy = ($user->type === 'user' && $user->created_by) ? $user->created_by : $user->id;
+        $createdBy = in_array($user->type, ['superadmin', 'company']) ? $user->id : ($user->created_by ?: $user->id);
         
         // Generate unique role name
         $baseName = Str::slug($request->label);
@@ -426,6 +437,7 @@ class RoleController extends BaseController
      */
     public function update(RoleRequest $request, Role $role)
     {
+        $this->authorizeRole($role);
         if ($role) {
             // Validate permissions against user's allowed modules
             $validatedPermissions = $this->validatePermissions($request->permissions ?? []);
@@ -456,6 +468,7 @@ class RoleController extends BaseController
      */
     public function destroy(Role $role)
     {
+        $this->authorizeRole($role);
         if ($role) {
             // Prevent deletion of system roles
             if ($role->is_system_role) {

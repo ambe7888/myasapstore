@@ -47,6 +47,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        \App\Support\Recaptcha::verify($request);
         $request->authenticate();
 
         $request->session()->regenerate();

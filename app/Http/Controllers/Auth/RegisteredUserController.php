@@ -63,6 +63,8 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        \App\Support\Recaptcha::verify($request);
+
         $request->validate([
             'name' => 'required|string|max:255',
             'store_name' => 'required|string|max:255',

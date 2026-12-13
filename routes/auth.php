@@ -14,7 +14,8 @@ Route::middleware(['guest', 'landing.enabled'])->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // Bots created dozens of accounts in a night: a few sign-ups per IP and hour is plenty for people.
+    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,60');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

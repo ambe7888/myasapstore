@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable,
-  RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View,
+  RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, TextInput, ToastAndroid, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -1031,6 +1032,7 @@ export function FunnelsScreen() {
               </View>
               <View style={s.pactions}>
                 <Pressable style={s.btnIn} onPress={() => Linking.openURL(item.url)} hitSlop={6}><Ico n="open-outline" size={18} color={MID} /><Text style={s.link}>Ouvrir</Text></Pressable>
+                <Pressable style={s.btnIn} onPress={() => Clipboard.setStringAsync(item.url).then(() => ToastAndroid.show('Lien copié', ToastAndroid.SHORT)).catch(fail)} hitSlop={6}><Ico n="copy-outline" size={18} color={MID} /><Text style={s.link}>Copier</Text></Pressable>
                 <Pressable style={s.btnIn} onPress={() => Share.share({ message: `${item.name} : ${item.url}` }).catch(() => {})} hitSlop={6}><Ico n="share-social-outline" size={18} color={MID} /><Text style={s.link}>Partager</Text></Pressable>
                 <Pressable style={s.btnIn} onPress={() => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/funnels/${item.id}/edit`)} hitSlop={6}><Ico n="create-outline" size={18} color="#2563eb" /><Text style={[s.link, { color: '#2563eb' }]}>Modifier</Text></Pressable>
               </View>

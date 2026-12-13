@@ -2,7 +2,7 @@
   "expo": {
     "name": "MyStoreAsap",
     "slug": "mystoreasap-vendeur",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.mystoreasap.vendeur",
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"
       ],

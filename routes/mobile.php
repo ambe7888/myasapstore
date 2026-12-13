@@ -36,6 +36,9 @@ Route::middleware(MobileAuth::class)->group(function () {
 
     Route::get('settings', [MobileApiController::class, 'settings']);
     Route::post('settings', [MobileApiController::class, 'updateSettings']);
+    Route::get('content', [MobileApiController::class, 'content']);
+    Route::post('content', [MobileApiController::class, 'updateContent']);
+    Route::post('content/image', [MobileApiController::class, 'uploadContentImage']);
 
     Route::get('shipping', [MobileApiController::class, 'shipping']);
     Route::post('shipping', [MobileApiController::class, 'storeShipping']);

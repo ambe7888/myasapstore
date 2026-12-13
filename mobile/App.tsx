@@ -7,7 +7,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, clearStoreId, clearToken, getStoreId, hasToken, loadStoreId, loadToken, setUnauthorizedHandler } from './src/api';
 import {
-  CategoriesScreen, FunnelsScreen, GREEN, StoreSettingsScreen, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
+  CategoriesScreen, FunnelsScreen, GREEN, StoreContentScreen, StoreSettingsScreen, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
   ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
 import { enableOrderNotifications, pollNewOrders } from './src/notify';
@@ -96,6 +96,7 @@ export default function App() {
             <Stack.Screen name="ProductForm" component={ProductFormScreen} />
             <Stack.Screen name="Shipping" component={ShippingScreen} options={{ title: 'Livraison' }} />
             <Stack.Screen name="StoreSettings" component={StoreSettingsScreen} options={{ title: 'Paramètres de la boutique' }} />
+            <Stack.Screen name="StoreContent" component={StoreContentScreen} options={{ title: 'Contenu de la boutique' }} />
             <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Catégories' }} />
           </Stack.Navigator>
         )}

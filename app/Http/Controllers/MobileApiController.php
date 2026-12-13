@@ -206,6 +206,54 @@ class MobileApiController extends Controller
 
     // ─── Store settings ──────────────────────────────────────────────────
 
+    /** Same names as resources/js/data/storeThemes.ts (the web theme picker). */
+    private const THEMES = [
+        'home-accessories' => 'Maison & Décoration',
+        'fashion' => 'Mode & Habillement',
+        'electronics' => 'Électronique & High-Tech',
+        'beauty-cosmetics' => 'Beauté & Cosmétiques',
+        'jewelry' => 'Bijouterie & Joaillerie',
+        'watches' => 'Horlogerie & Montres',
+        'furniture-interior' => 'Meubles & Intérieur',
+        'cars-automotive' => 'Automobile & Accessoires',
+        'baby-kids' => 'Bébé & Enfants',
+        'perfume-fragrances' => 'Parfumerie & Fragrances',
+    ];
+
+    /** Store configuration keys the app may change, with their rules (same values the web settings page writes). */
+    private function configRules(): array
+    {
+        $hex = ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'];
+        $list = ['sometimes', 'nullable', 'regex:/^[a-z_,]*$/'];
+
+        return [
+            'store_status' => 'sometimes|boolean',
+            'maintenance_mode' => 'sometimes|boolean',
+            'require_variant_selection' => 'sometimes|boolean',
+            'show_add_to_cart_button' => 'sometimes|boolean',
+            'show_variant_badge' => 'sometimes|boolean',
+            // primary_color is a palette preset name (see resources/js/utils/theme-colors.ts), not a hex value
+            'primary_color' => ['sometimes', 'nullable', 'in:slate,gray,zinc,neutral,stone,red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose'],
+            'button_color_add_to_cart' => $hex,
+            'button_color_buy_now' => $hex,
+            'text_button_color' => $hex,
+            'text_title_color' => $hex,
+            'site_bg_color' => $hex,
+            'button_radius' => ['sometimes', 'nullable', 'in:0,0.375rem,0.625rem,9999px'],
+            'home_products_rows' => 'sometimes|nullable|integer|between:1,6',
+            'product_listing_mode' => ['sometimes', 'nullable', 'in:pagination,infinite_scroll'],
+            'hidden_product_filters' => $list,
+            'hidden_sort_options' => $list,
+            'button_text_add_to_cart' => 'sometimes|nullable|string|max:60',
+            'button_text_buy_now' => 'sometimes|nullable|string|max:60',
+            'facebook_pixel' => ['sometimes', 'nullable', 'regex:/^\d{0,20}$/'],
+            'facebook_capi_token' => 'sometimes|nullable|string|max:500',
+            'tiktok_pixel' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9]{0,40}$/'],
+            'snapchat_pixel' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9-]{0,60}$/'],
+            'google_analytics' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9-]{0,30}$/'],
+        ];
+    }
+
     private function settingsPayload(Store $store): array
     {
         $c = \App\Models\StoreConfiguration::getConfiguration($store->id);
@@ -213,18 +261,29 @@ class MobileApiController extends Controller
             ->where('key', 'is_cod_enabled')->value('value');
         $on = fn ($v) => in_array($v, [true, 1, '1', 'true'], true);
 
-        return [
+        $config = [];
+        foreach ($this->configRules() as $key => $rule) {
+            $config[$key] = $rule === 'sometimes|boolean' ? $on($c[$key] ?? false) : (string) ($c[$key] ?? '');
+        }
+        // these default to on when never saved
+        foreach (['store_status', 'require_variant_selection', 'show_add_to_cart_button', 'show_variant_badge'] as $key) {
+            $config[$key] = $on($c[$key] ?? true);
+        }
+
+        $available = User::find($store->user_id)?->getAvailableThemes() ?? array_keys(self::THEMES);
+
+        return $config + [
             'name' => $store->name,
             'description' => (string) $store->description,
             'email' => (string) $store->email,
             'phone' => (string) $store->phone,
             'logo' => $c['logo'] ?? null,
-            'primary_color' => (string) ($c['primary_color'] ?? ''),
-            'store_status' => $on($c['store_status'] ?? true),
-            'maintenance_mode' => $on($c['maintenance_mode'] ?? false),
+            'favicon' => ($c['favicon'] ?? '') ?: null,
             'cod' => $on($cod),
-            'facebook_pixel' => (string) ($c['facebook_pixel'] ?? ''),
-            'tiktok_pixel' => (string) ($c['tiktok_pixel'] ?? ''),
+            'theme' => $store->theme ?: 'home-accessories',
+            'themes' => collect(self::THEMES)->only($available)
+                ->map(fn ($name, $id) => ['id' => $id, 'name' => $name, 'image' => asset("images/themes/{$id}.webp")])
+                ->values(),
             'url' => url($store->slug),
         ];
     }
@@ -234,33 +293,36 @@ class MobileApiController extends Controller
         return response()->json($this->settingsPayload($this->store()));
     }
 
-    /** Partial update (multipart when a logo is sent): only the fields present change. */
+    /** Partial update (multipart when a logo or favicon is sent): only the fields present change. */
     public function updateSettings(Request $request)
     {
         $store = $this->store();
-        $data = $request->validate([
+        $rules = $this->configRules();
+        $data = $request->validate($rules + [
             'name' => 'sometimes|required|string|max:255',
             'description' => 'sometimes|nullable|string|max:2000',
             'email' => 'sometimes|nullable|email|max:255',
             'phone' => 'sometimes|nullable|string|max:30',
-            'primary_color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'store_status' => 'sometimes|boolean',
-            'maintenance_mode' => 'sometimes|boolean',
             'cod' => 'sometimes|boolean',
-            'facebook_pixel' => ['sometimes', 'nullable', 'regex:/^\d{0,20}$/'],
-            'tiktok_pixel' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9]{0,40}$/'],
+            'theme' => ['sometimes', 'string', 'in:' . implode(',', User::find($store->user_id)?->getAvailableThemes() ?? array_keys(self::THEMES))],
             'logo' => 'sometimes|image|max:4096',
+            'favicon' => 'sometimes|image|max:2048',
         ]);
 
-        $store->fill(array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone'])));
+        $store->fill(array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone', 'theme'])));
         if ($store->isDirty()) {
             $store->save();
         }
 
-        $config = array_intersect_key($data, array_flip(['primary_color', 'store_status', 'maintenance_mode', 'facebook_pixel', 'tiktok_pixel']));
-        $config = array_map(fn ($v) => $v ?? '', $config);
-        if ($request->hasFile('logo')) {
-            $config['logo'] = '/storage/' . $request->file('logo')->store('stores', 'public');
+        $config = [];
+        foreach (array_intersect_key($data, $rules) as $key => $value) {
+            // multipart sends booleans as "1"/"0"; the site reads them as "true"/"false"
+            $config[$key] = $rules[$key] === 'sometimes|boolean' ? (bool) $value : (string) ($value ?? '');
+        }
+        foreach (['logo', 'favicon'] as $file) {
+            if ($request->hasFile($file)) {
+                $config[$file] = '/storage/' . $request->file($file)->store('stores', 'public');
+            }
         }
         if ($config) {
             \App\Models\StoreConfiguration::updateConfiguration($store->id, $config);
@@ -271,6 +333,35 @@ class MobileApiController extends Controller
         }
 
         return response()->json($this->settingsPayload($store->fresh()));
+    }
+
+    // ─── Store content (texts and images of the theme, same data as the web content editor) ─
+
+    public function content()
+    {
+        $store = $this->store();
+        $theme = $store->theme ?: 'default';
+
+        return response()->json(['theme' => $theme, 'content' => \App\Models\StoreSetting::getSettings($store->id, $theme)]);
+    }
+
+    public function updateContent(Request $request)
+    {
+        $store = $this->store();
+        $data = $request->validate(['content' => 'required|array']);
+        abort_if(strlen(json_encode($data['content'])) > 300000, 422, 'Contenu trop volumineux.');
+
+        \App\Models\StoreSetting::updateSettings($store->id, $store->theme ?: 'default', $data['content']);
+
+        return $this->content();
+    }
+
+    public function uploadContentImage(Request $request)
+    {
+        $this->store();
+        $request->validate(['image' => 'required|image|max:5120']);
+
+        return response()->json(['url' => '/storage/' . $request->file('image')->store('stores', 'public')]);
     }
 
     public function storeShipping(Request $request)

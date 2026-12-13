@@ -273,10 +273,13 @@ export function HomeScreen({ navigation, onSwitchStore }: any) {
             <Text style={s.heroSub}>{hour < 18 ? 'Bonjour' : 'Bonsoir'}</Text>
             <Text style={s.heroTitle} numberOfLines={1}>{store?.name || '…'}</Text>
           </View>
-          <View style={{ gap: 8, alignItems: "flex-end" }}>
-            <Pressable style={s.pill} onPress={onSwitchStore}><Ico n="swap-horizontal" size={15} color="#fff" /><Text style={s.pillText}>Changer</Text></Pressable>
-            <Pressable style={s.pill} disabled={!store} onPress={() => Share.share({ message: `Découvrez ma boutique ${store.name} : ${store.url}` }).catch(() => {})}><Ico n="share-social-outline" size={15} color="#fff" /><Text style={s.pillText}>Partager</Text></Pressable>
-          </View>
+          <Pressable style={s.viewBtn} onPress={() => navigation.navigate('StoreSettings')} accessibilityLabel="Paramètres de la boutique">
+            <Ico n="settings-outline" size={22} color="#fff" />
+          </Pressable>
+        </View>
+        <View style={[s.rowGap, { marginTop: 12, gap: 8 }]}>
+          <Pressable style={s.pill} onPress={onSwitchStore}><Ico n="swap-horizontal" size={15} color="#fff" /><Text style={s.pillText}>Changer</Text></Pressable>
+          <Pressable style={s.pill} disabled={!store} onPress={() => Share.share({ message: `Découvrez ma boutique ${store.name} : ${store.url}` }).catch(() => {})}><Ico n="share-social-outline" size={15} color="#fff" /><Text style={s.pillText}>Partager</Text></Pressable>
         </View>
         <Text style={[s.heroSub, { marginTop: 22 }]}>Ventes aujourd'hui</Text>
         <Text style={s.heroBig}>{data ? money(data.today_revenue) : '—'}</Text>
@@ -928,7 +931,8 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Text style={s.group}>Ma boutique</Text>
-        <Row icon="storefront-outline" label="Paramètres de la boutique" hint="Ouverture, logo, couleur, contact, pixels" onPress={() => navigation.navigate('StoreSettings')} />
+        <Row icon="storefront-outline" label="Paramètres de la boutique" hint="Thème, couleurs, logo, boutons, contact, pixels" onPress={() => navigation.navigate('StoreSettings')} />
+        <Row icon="create-outline" label="Contenu de la boutique" hint="Textes, images, bannière, pied de page" onPress={() => navigation.navigate('StoreContent')} />
         <Row icon="swap-horizontal" label="Changer de boutique" onPress={onSwitchStore} />
         <Row icon="bicycle-outline" label="Zones et prix de livraison" onPress={() => navigation.navigate('Shipping')} />
         <Row icon="folder-outline" label="Catégories" onPress={() => navigation.navigate('Categories')} />
@@ -1041,15 +1045,77 @@ export function FunnelsScreen() {
 // ─── Store settings ──────────────────────────────────────────────────────
 
 interface StoreSettings {
-  name: string; description: string; email: string; phone: string; logo: string | null; primary_color: string;
-  store_status: boolean; maintenance_mode: boolean; cod: boolean; facebook_pixel: string; tiktok_pixel: string; url: string;
+  name: string; description: string; email: string; phone: string; logo: string | null; favicon: string | null; url: string;
+  theme: string; themes: { id: string; name: string; image: string }[]; cod: boolean;
+  store_status: boolean; maintenance_mode: boolean; require_variant_selection: boolean; show_add_to_cart_button: boolean; show_variant_badge: boolean;
+  primary_color: string; button_color_add_to_cart: string; button_color_buy_now: string; text_button_color: string; text_title_color: string; site_bg_color: string;
+  button_radius: string; home_products_rows: string; product_listing_mode: string; hidden_product_filters: string; hidden_sort_options: string;
+  button_text_add_to_cart: string; button_text_buy_now: string;
+  facebook_pixel: string; facebook_capi_token: string; tiktok_pixel: string; snapchat_pixel: string; google_analytics: string;
 }
 
-const COLORS = ['#0b4d36', '#16a34a', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#0f172a'];
+// Website palette presets (resources/js/utils/theme-colors.ts): the store saves the preset name, not the colour.
+const PRESETS: Record<string, string> = {
+  slate: '#64748b', gray: '#6b7280', zinc: '#71717a', neutral: '#737373', stone: '#78716c', red: '#ef4444', orange: '#f97316',
+  amber: '#f59e0b', yellow: '#eab308', lime: '#84cc16', green: '#22c55e', emerald: '#10b981', teal: '#14b8a6', cyan: '#06b6d4',
+  sky: '#0ea5e9', blue: '#3b82f6', indigo: '#6366f1', violet: '#8b5cf6', purple: '#a855f7', fuchsia: '#d946ef', pink: '#ec4899', rose: '#f43f5e',
+};
+const SHOP_FILTERS = [['search', 'Recherche'], ['categories', 'Catégories'], ['price', 'Gamme de prix'], ['brands', 'Marques'], ['rating', 'Note'], ['availability', 'Disponibilité']];
+const SORT_OPTIONS = [['popularity', 'Le plus populaire'], ['price_low_high', 'Prix croissant'], ['price_high_low', 'Prix décroissant'], ['rating', 'Mieux notés']];
+const RADIUS = [['0', 'Carré'], ['0.375rem', 'Léger'], ['0.625rem', 'Arrondi'], ['9999px', 'Pilule']];
+// Text inputs, sent with the Save button (switches and choices save at once).
+const TEXT_KEYS = ['name', 'description', 'email', 'phone', 'button_color_add_to_cart', 'button_color_buy_now', 'text_button_color', 'text_title_color',
+  'site_bg_color', 'button_text_add_to_cart', 'button_text_buy_now', 'facebook_pixel', 'facebook_capi_token', 'tiktok_pixel', 'snapchat_pixel', 'google_analytics'] as const;
+
+function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={[s.row, { paddingVertical: 8 }]}>
+      <View style={{ flex: 1 }}><Text style={s.bold}>{label}</Text>{hint ? <Text style={s.muted}>{hint}</Text> : null}</View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: ACCENT }} />
+    </View>
+  );
+}
+
+function Chips({ label, options, value, onChange }: { label: string; options: string[][]; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {options.map(([v, l]) => (
+          <Pressable key={v} onPress={() => onChange(v)} style={[s.chip, value === v && { backgroundColor: GREEN }]}>
+            <Text style={[s.chipText, value === v && { color: '#fff' }]}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ColorField({ label, value, fallback, onChange }: { label: string; value: string; fallback: string; onChange: (v: string) => void }) {
+  const ok = /^#[0-9a-fA-F]{6}$/.test(value);
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={s.rowGap}>
+        <View style={[s.colorDot, { backgroundColor: ok ? value : fallback, borderWidth: 1, borderColor: '#dde5e0' }]} />
+        <TextInput style={[s.input, { flex: 1 }]} placeholder="Par défaut (ex. #16a34a)" autoCapitalize="none" maxLength={7}
+          value={value} onChangeText={v => onChange(v && !v.startsWith('#') ? `#${v}` : v)} placeholderTextColor="#94a3b8" />
+        {value ? <Text style={s.link} onPress={() => onChange('')}>Effacer</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const pickImage = async (aspect?: [number, number]) => {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) { Alert.alert('Permission refusée', "Autorisez l'accès aux photos dans les réglages du téléphone."); return null; }
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: !!aspect, aspect });
+  return res.canceled ? null : res.assets[0].uri;
+};
 
 export function StoreSettingsScreen({ navigation }: any) {
   const [f, setF] = useState<StoreSettings | null>(null);
-  const [logo, setLogo] = useState<string | null>(null); // newly picked logo (local uri)
+  const [files, setFiles] = useState<{ logo?: string; favicon?: string }>({}); // newly picked images (local uri)
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { api<StoreSettings>('/settings').then(setF).catch(fail); }, []);
@@ -1057,41 +1123,60 @@ export function StoreSettingsScreen({ navigation }: any) {
   if (!f) return <View style={s.center}><ActivityIndicator color={GREEN} /></View>;
   const set = (patch: Partial<StoreSettings>) => setF({ ...f, ...patch });
 
-  // Switches save at once; text fields save with the button.
   const saveNow = (patch: Partial<StoreSettings>) => {
+    const before = f;
     set(patch);
-    api<StoreSettings>('/settings', { method: 'POST', body: patch }).then(r => setF(prev => (prev ? { ...prev, ...patch, logo: r.logo } : r))).catch(e => { fail(e); set(f); });
+    api<StoreSettings>('/settings', { method: 'POST', body: patch })
+      .then(r => setF(prev => (prev ? { ...prev, ...patch, theme: r.theme } : r)))
+      .catch(e => { fail(e); setF(before); });
   };
 
-  const pickLogo = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert('Permission refusée', "Autorisez l'accès aux photos dans les réglages du téléphone.");
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [1, 1] });
-    if (!res.canceled) setLogo(res.assets[0].uri);
+  const toggleIn = (key: 'hidden_product_filters' | 'hidden_sort_options', item: string, visible: boolean) => {
+    const hidden = f[key].split(',').filter(Boolean);
+    saveNow({ [key]: (visible ? hidden.filter(k => k !== item) : [...hidden, item]).join(',') });
+  };
+
+  const chooseTheme = (id: string, name: string) => {
+    if (id === f.theme) return;
+    Alert.alert('Changer de thème ?', `Votre boutique passera au thème « ${name} ». Les textes et images de chaque thème sont gardés séparément.`, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Changer', onPress: () => saveNow({ theme: id }) },
+    ]);
   };
 
   const save = async () => {
     setSaving(true);
     try {
       const body = new FormData();
-      (['name', 'description', 'email', 'phone', 'primary_color', 'facebook_pixel', 'tiktok_pixel'] as const).forEach(k => body.append(k, f[k] ?? ''));
-      if (logo) body.append('logo', { uri: logo, name: 'logo.jpg', type: 'image/jpeg' } as any);
+      TEXT_KEYS.forEach(k => body.append(k, f[k] ?? ''));
+      if (files.logo) body.append('logo', { uri: files.logo, name: 'logo.jpg', type: 'image/jpeg' } as any);
+      if (files.favicon) body.append('favicon', { uri: files.favicon, name: 'favicon.png', type: 'image/png' } as any);
       setF(await api<StoreSettings>('/settings', { method: 'POST', body }));
-      setLogo(null);
+      setFiles({});
       Alert.alert('Enregistré', 'Les paramètres de la boutique sont à jour.');
     } catch (e) { fail(e); } finally { setSaving(false); }
   };
 
-  const shownLogo = logo || imageUrl(f.logo);
-  const Toggle = ({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
-    <View style={[s.row, { paddingVertical: 8 }]}>
-      <View style={{ flex: 1 }}><Text style={s.bold}>{label}</Text>{hint ? <Text style={s.muted}>{hint}</Text> : null}</View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: ACCENT }} />
-    </View>
-  );
+  const ImagePick = ({ kind, label }: { kind: 'logo' | 'favicon'; label: string }) => {
+    const uri = files[kind] || imageUrl(f[kind]);
+    const pick = async () => { const u = await pickImage([1, 1]); if (u) setFiles(p => ({ ...p, [kind]: u })); };
+    return (
+      <View style={[s.rowGap, { marginTop: 8 }]}>
+        <Pressable onPress={pick}>
+          {uri ? <Image source={{ uri }} style={s.catImgSm} resizeMode="contain" /> : <View style={[s.catImgSm, s.photoEmpty]}><Ico n="image-outline" size={20} color="#94a3b8" /></View>}
+        </Pressable>
+        <View style={{ flex: 1 }}><Text style={s.bold}>{label}</Text><Text style={s.link} onPress={pick}>Changer</Text></View>
+      </View>
+    );
+  };
+
+  const filters = f.hidden_product_filters.split(',');
+  const sorts = f.hidden_sort_options.split(',');
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Text style={[s.muted, { marginBottom: 10 }]}>Les interrupteurs et les choix sont enregistrés tout de suite. Pour les textes, appuyez sur « Enregistrer » en bas.</Text>
+
       <View style={s.card}>
         <Text style={s.section}>Boutique en ligne</Text>
         <Toggle label="Boutique ouverte" hint="Fermée, les clients ne peuvent plus commander." value={f.store_status} onChange={v => saveNow({ store_status: v })} />
@@ -1100,26 +1185,69 @@ export function StoreSettingsScreen({ navigation }: any) {
       </View>
 
       <View style={s.card}>
+        <Text style={s.section}>Thème</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
+          {f.themes.map(t => (
+            <Pressable key={t.id} onPress={() => chooseTheme(t.id, t.name)} style={[s.themeCard, t.id === f.theme && s.themeOn]}>
+              <Image source={{ uri: t.image }} style={s.themeImg} resizeMode="cover" />
+              <View style={[s.rowGap, { padding: 8, gap: 6 }]}>
+                {t.id === f.theme ? <Ico n="checkmark-circle" size={16} color={ACCENT} /> : null}
+                <Text style={[s.bold, { fontSize: 12, flex: 1 }]} numberOfLines={2}>{t.name}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Pressable style={[s.rowGap, { marginTop: 4 }]} onPress={() => navigation.navigate('StoreContent')}>
+          <View style={s.menuIcon}><Ico n="create-outline" size={20} color={MID} /></View>
+          <View style={{ flex: 1 }}><Text style={s.bold}>Contenu de la boutique</Text><Text style={s.muted}>Textes, images, bannière, pied de page</Text></View>
+          <Ico n="chevron-forward" size={18} color="#94a3b8" />
+        </Pressable>
+      </View>
+
+      <View style={s.card}>
         <Text style={s.section}>Identité</Text>
-        <View style={[s.rowGap, { marginTop: 8 }]}>
-          <Pressable onPress={pickLogo}>
-            {shownLogo ? <Image source={{ uri: shownLogo }} style={s.catImg} resizeMode="contain" /> : <View style={[s.catImg, s.photoEmpty]}><Ico n="image-outline" size={26} color="#94a3b8" /></View>}
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={s.bold}>Logo</Text>
-            <Text style={s.link} onPress={pickLogo}>Changer le logo</Text>
-          </View>
-        </View>
+        <ImagePick kind="logo" label="Logo" />
+        <ImagePick kind="favicon" label="Icône d'onglet (favicon)" />
         <Field label="Nom de la boutique" value={f.name} onChangeText={v => set({ name: v })} />
         <Field label="Description" multiline style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} value={f.description} onChangeText={v => set({ description: v })} />
-        <Text style={[s.label, { marginTop: 14 }]}>Couleur principale</Text>
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Couleurs</Text>
+        <Text style={[s.label, { marginTop: 8 }]}>Couleur du thème</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {COLORS.map(c => (
-            <Pressable key={c} onPress={() => set({ primary_color: c })} style={[s.colorDot, { backgroundColor: c }, f.primary_color.toLowerCase() === c && s.colorOn]}>
-              {f.primary_color.toLowerCase() === c ? <Ico n="checkmark" size={18} color="#fff" /> : null}
+          {Object.entries(PRESETS).map(([name, hex]) => (
+            <Pressable key={name} onPress={() => saveNow({ primary_color: name })} style={[s.colorDot, { backgroundColor: hex }, f.primary_color === name && s.colorOn]}>
+              {f.primary_color === name ? <Ico n="checkmark" size={18} color="#fff" /> : null}
             </Pressable>
           ))}
         </View>
+        {f.primary_color ? <Text style={[s.link, { marginTop: 6 }]} onPress={() => saveNow({ primary_color: '' })}>Revenir à la couleur du thème</Text> : null}
+        <ColorField label="Bouton « Ajouter au panier »" value={f.button_color_add_to_cart} fallback={PRESETS[f.primary_color] || '#4f46e5'} onChange={v => set({ button_color_add_to_cart: v })} />
+        <ColorField label="Bouton « Acheter maintenant »" value={f.button_color_buy_now} fallback="#16a34a" onChange={v => set({ button_color_buy_now: v })} />
+        <ColorField label="Texte des boutons" value={f.text_button_color} fallback="#ffffff" onChange={v => set({ text_button_color: v })} />
+        <ColorField label="Titres et grands textes" value={f.text_title_color} fallback="#0f172a" onChange={v => set({ text_title_color: v })} />
+        <ColorField label="Fond du site" value={f.site_bg_color} fallback="#ffffff" onChange={v => set({ site_bg_color: v })} />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Boutons et produits</Text>
+        <Chips label="Forme des boutons" options={RADIUS} value={f.button_radius || '0.625rem'} onChange={v => saveNow({ button_radius: v })} />
+        <Toggle label="Bouton « Ajouter au panier »" hint="Sur les cartes produits" value={f.show_add_to_cart_button} onChange={v => saveNow({ show_add_to_cart_button: v })} />
+        {f.show_add_to_cart_button ? <Field label="Texte « Ajouter au panier »" placeholder="Par défaut" value={f.button_text_add_to_cart} onChangeText={v => set({ button_text_add_to_cart: v })} /> : null}
+        <Field label="Texte « Acheter maintenant »" placeholder="Par défaut" value={f.button_text_buy_now} onChangeText={v => set({ button_text_buy_now: v })} />
+        <Toggle label="Étiquette « Options disponibles »" value={f.show_variant_badge} onChange={v => saveNow({ show_variant_badge: v })} />
+        <Toggle label="Choix de variante obligatoire" hint="Le client doit choisir taille, couleur… avant de commander" value={f.require_variant_selection} onChange={v => saveNow({ require_variant_selection: v })} />
+        <Chips label="Lignes de produits sur l'accueil" options={['1', '2', '3', '4', '5', '6'].map(n => [n, n])} value={f.home_products_rows || '2'} onChange={v => saveNow({ home_products_rows: v })} />
+        <Chips label="Liste des produits" options={[['pagination', 'Pages numérotées'], ['infinite_scroll', 'Défilement infini']]} value={f.product_listing_mode || 'pagination'} onChange={v => saveNow({ product_listing_mode: v })} />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Filtres et tri</Text>
+        <Text style={s.muted}>Ce que vos clients voient sur la page produits.</Text>
+        {SHOP_FILTERS.map(([k, l]) => <Toggle key={k} label={l} value={!filters.includes(k)} onChange={v => toggleIn('hidden_product_filters', k, v)} />)}
+        <Text style={[s.label, { marginTop: 10 }]}>Options « Trier par »</Text>
+        {SORT_OPTIONS.map(([k, l]) => <Toggle key={k} label={l} value={!sorts.includes(k)} onChange={v => toggleIn('hidden_sort_options', k, v)} />)}
       </View>
 
       <View style={s.card}>
@@ -1129,14 +1257,139 @@ export function StoreSettingsScreen({ navigation }: any) {
       </View>
 
       <View style={s.card}>
-        <Text style={s.section}>Publicité</Text>
+        <Text style={s.section}>Publicité et statistiques</Text>
         <Field label="Pixel Facebook (numéro)" keyboardType="number-pad" value={f.facebook_pixel} onChangeText={v => set({ facebook_pixel: v.replace(/\D/g, '') })} />
+        <Field label="Jeton API de conversion Facebook" autoCapitalize="none" value={f.facebook_capi_token} onChangeText={v => set({ facebook_capi_token: v.trim() })} />
         <Field label="Pixel TikTok" autoCapitalize="characters" value={f.tiktok_pixel} onChangeText={v => set({ tiktok_pixel: v.replace(/[^A-Za-z0-9]/g, '') })} />
+        <Field label="Pixel Snapchat" autoCapitalize="none" value={f.snapchat_pixel} onChangeText={v => set({ snapchat_pixel: v.replace(/[^A-Za-z0-9-]/g, '') })} />
+        <Field label="Google Analytics (G-XXXX)" autoCapitalize="characters" value={f.google_analytics} onChangeText={v => set({ google_analytics: v.replace(/[^A-Za-z0-9-]/g, '') })} />
       </View>
 
       <PrimaryButton label={saving ? 'Enregistrement…' : 'Enregistrer'} disabled={saving} onPress={save} />
-      <Text style={[s.link, { textAlign: 'center', marginTop: 16 }]} onPress={() => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/settings`)}>Plus de réglages sur le site web</Text>
+      <Text style={[s.link, { textAlign: 'center', marginTop: 16 }]} onPress={() => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/settings`)}>Code personnalisé (CSS, JavaScript) : sur le site web</Text>
     </ScrollView>
+  );
+}
+
+// ─── Store content: generic editor over the theme's content, like the web editor ─
+
+const SECTION_FR: Record<string, string> = {
+  header: 'En-tête', hero: 'Bannière principale', categories: 'Catégories', featured_products: 'Produits en vedette', newsletter: 'Newsletter',
+  cta_section: "Appel à l'action", trending_products: 'Produits tendance', brand_logos: 'Logos des marques', blog: 'Blog', footer: 'Pied de page',
+  cta_boxes: 'Encadrés avantages', info_boxes: "Encadrés d'info", cta_bottom: 'Bandeau du bas', cta_bottom_section: 'Bandeau du bas',
+  design_process: 'Étapes', stats_section: 'Chiffres clés', trending_stats: 'Chiffres tendance',
+};
+const KEY_FR: Record<string, string> = {
+  welcome_text: 'Message de bienvenue', phone_text: 'Texte du téléphone', show_welcome: 'Afficher le message de bienvenue', show_phone: 'Afficher le téléphone',
+  show_title: 'Afficher le titre', badge_text: 'Badge', title: 'Titre', subtitle: 'Sous-titre', description: 'Description', image: 'Image',
+  button_text: 'Texte du bouton', button_link: 'Lien du bouton', primary_button_text: 'Texte du bouton principal', primary_button_link: 'Lien du bouton principal',
+  secondary_button_text: 'Texte du 2e bouton', secondary_button_link: 'Lien du 2e bouton', bottom_button_text: 'Texte du bouton du bas',
+  bottom_button_link: 'Lien du bouton du bas', bottom_title: 'Titre du bas', bottom_description: 'Description du bas', placeholder_text: "Texte d'exemple",
+  privacy_text: 'Mention confidentialité', copyright_text: 'Copyright', view_all_text: 'Texte « Voir tout »', read_more_text: 'Texte « Lire la suite »',
+  read_text: 'Texte « Lire »', contact_title: 'Titre contact', contact: 'Contact', address: 'Adresse', phone: 'Téléphone', email: 'Email',
+  social_links: 'Réseaux sociaux', url: 'Lien', name: 'Nom', links: 'Liens', href: 'Lien', menu: 'Menu', menu1: 'Menu 1', menu2: 'Menu 2',
+  logos: 'Logos', trust_badges: 'Badges de confiance', benefits: 'Avantages', benefits_title: 'Titre des avantages', features: 'Atouts',
+  stats: 'Chiffres', steps: 'Étapes', label: 'Libellé', value: 'Valeur', business_hours: 'Horaires', overlay_badge_text: 'Badge sur l\'image',
+  highlight_text: 'Texte mis en avant', floating_badge: 'Badge flottant', floating_card: 'Carte flottante', brands_title: 'Titre des marques',
+};
+const labelOf = (k: string) => KEY_FR[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, ' ');
+const isImageField = (k: string, v: string) => /image|logo/.test(k) || /\.(jpe?g|png|gif|webp|svg)(\?|$)/i.test(v);
+const setAt = (obj: any, path: (string | number)[], v: any): any => {
+  if (!path.length) return v;
+  const [h, ...rest] = path;
+  const copy: any = Array.isArray(obj) ? [...obj] : { ...(obj || {}) };
+  copy[h] = setAt(copy[h], rest, v);
+  return copy;
+};
+
+export function StoreContentScreen() {
+  const [content, setContent] = useState<Record<string, any> | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { api('/content').then(r => setContent(r.content)).catch(fail); }, []);
+  if (!content) return <View style={s.center}><ActivityIndicator color={GREEN} /></View>;
+
+  const update = (path: (string | number)[], v: any) => setContent(c => setAt(c, path, v));
+
+  const changeImage = async (path: (string | number)[]) => {
+    const uri = await pickImage();
+    if (!uri) return;
+    const body = new FormData();
+    body.append('image', { uri, name: 'image.jpg', type: 'image/jpeg' } as any);
+    try { update(path, (await api('/content/image', { method: 'POST', body })).url); } catch (e) { fail(e); }
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      setContent((await api('/content', { method: 'POST', body: { content } })).content);
+      Alert.alert('Enregistré', 'Le contenu de la boutique est à jour.');
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  };
+
+  // Called as a function (not a component) so text inputs keep focus while typing.
+  const field = (key: string, value: any, path: (string | number)[]): React.ReactNode => {
+    const id = path.join('.');
+    if (key === 'icon' || key === 'platform') return null; // icon names / network ids: edited on the website
+    if (typeof value === 'boolean') return <Toggle key={id} label={labelOf(key)} value={value} onChange={v => update(path, v)} />;
+    if (typeof value === 'number') return <Field key={id} label={labelOf(key)} keyboardType="numeric" value={String(value)} onChangeText={v => update(path, Number(v.replace(/\D/g, '')) || 0)} />;
+    if (Array.isArray(value)) {
+      return (
+        <View key={id} style={{ marginTop: 12 }}>
+          <Text style={s.label}>{labelOf(key)}</Text>
+          {value.map((item, i) => (
+            <View key={`${id}.${i}`} style={s.subCard}>
+              <Text style={[s.bold, { fontSize: 12 }]}>{item && typeof item === 'object' && item.platform ? String(item.platform).toUpperCase() : `N° ${i + 1}`}</Text>
+              {item && typeof item === 'object' ? Object.entries(item).map(([k, v]) => field(k, v, [...path, i, k])) : field(`${key} ${i + 1}`, item, [...path, i])}
+            </View>
+          ))}
+        </View>
+      );
+    }
+    if (value && typeof value === 'object') {
+      return (
+        <View key={id} style={[s.subCard, { marginTop: 12 }]}>
+          <Text style={s.bold}>{labelOf(key)}</Text>
+          {Object.entries(value).map(([k, v]) => field(k, v, [...path, k]))}
+        </View>
+      );
+    }
+    const text = value == null ? '' : String(value);
+    if (isImageField(key, text)) {
+      const uri = imageUrl(text);
+      return (
+        <View key={id} style={[s.rowGap, { marginTop: 12 }]}>
+          <Pressable onPress={() => changeImage(path)}>
+            {uri ? <Image source={{ uri }} style={s.listImg} resizeMode="cover" /> : <View style={[s.listImg, s.photoEmpty]}><Ico n="image-outline" size={20} color="#94a3b8" /></View>}
+          </Pressable>
+          <View style={{ flex: 1 }}><Text style={s.bold}>{labelOf(key)}</Text><Text style={s.link} onPress={() => changeImage(path)}>Changer l'image</Text></View>
+        </View>
+      );
+    }
+    const long = text.length > 80 || /description|subtitle/.test(key);
+    return <Field key={id} label={labelOf(key)} value={text} onChangeText={v => update(path, v)}
+      {...(long ? { multiline: true, style: [s.input, { minHeight: 80, textAlignVertical: 'top' as const }] } : {})} />;
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <Text style={[s.muted, { marginBottom: 10 }]}>Touchez une partie de la boutique pour modifier ses textes et images, puis « Enregistrer ».</Text>
+        {Object.entries(content).map(([key, value]) => (
+          <View key={key} style={s.card}>
+            <Pressable style={s.row} onPress={() => setOpen(open === key ? null : key)}>
+              <Text style={s.section}>{SECTION_FR[key] || labelOf(key)}</Text>
+              <Ico n={open === key ? 'chevron-up' : 'chevron-down'} size={18} color="#94a3b8" />
+            </Pressable>
+            {open === key ? (value && typeof value === 'object' && !Array.isArray(value)
+              ? Object.entries(value).map(([k, v]) => field(k, v, [key, k]))
+              : field(key, value, [key])) : null}
+          </View>
+        ))}
+      </ScrollView>
+      <View style={s.bottomBar}><PrimaryButton label={saving ? 'Enregistrement…' : 'Enregistrer'} disabled={saving} onPress={save} /></View>
+    </View>
   );
 }
 
@@ -1195,6 +1448,10 @@ const s = StyleSheet.create({
   listImg: { width: 64, height: 64, borderRadius: 12 },
   colorDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   colorOn: { borderWidth: 3, borderColor: '#bbf7d0' },
+  themeCard: { width: 140, borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: '#e5ebe8', backgroundColor: '#fff' },
+  themeOn: { borderColor: ACCENT },
+  themeImg: { width: '100%', height: 86, backgroundColor: '#f1f5f3' },
+  subCard: { backgroundColor: '#f8faf9', borderRadius: 12, padding: 10, marginTop: 8, borderWidth: 1, borderColor: '#e5ebe8' },
   btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

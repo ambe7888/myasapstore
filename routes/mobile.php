@@ -31,6 +31,12 @@ Route::middleware(MobileAuth::class)->group(function () {
     Route::post('categories/{id}', [MobileApiController::class, 'updateCategory']);
     Route::delete('categories/{id}', [MobileApiController::class, 'deleteCategory']);
 
+    Route::get('funnels', [MobileApiController::class, 'funnels']);
+    Route::post('funnels/{id}/status', [MobileApiController::class, 'updateFunnelStatus']);
+
+    Route::get('settings', [MobileApiController::class, 'settings']);
+    Route::post('settings', [MobileApiController::class, 'updateSettings']);
+
     Route::get('shipping', [MobileApiController::class, 'shipping']);
     Route::post('shipping', [MobileApiController::class, 'storeShipping']);
     Route::post('shipping/{id}', [MobileApiController::class, 'updateShipping']);

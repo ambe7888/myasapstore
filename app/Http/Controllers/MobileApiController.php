@@ -171,6 +171,108 @@ class MobileApiController extends Controller
         return response()->json(Shipping::where('store_id', $this->store()->id)->orderBy('sort_order')->get(['id', 'name', 'cost', 'delivery_time', 'is_active']));
     }
 
+    // ─── Sales funnels (read + publish; building stays on the web) ────────
+
+    public function funnels()
+    {
+        $store = $this->store();
+
+        return response()->json(\App\Models\ProductFunnel::where('store_id', $store->id)
+            ->with('product:id,name,cover_image')
+            ->orderByDesc('created_at')->get()
+            ->map(fn ($f) => [
+                'id' => $f->id,
+                'name' => $f->name,
+                'status' => $f->status,
+                'url' => $f->public_url,
+                'product' => $f->product?->name,
+                'image' => $f->product?->cover_image,
+                'views' => (int) $f->views_count,
+                'clicks' => (int) $f->clicks_count,
+                'orders' => (int) $f->orders_count,
+                'conversion' => $f->conversion_rate,
+                'created_at' => $f->created_at?->toIso8601String(),
+            ]));
+    }
+
+    public function updateFunnelStatus(Request $request, $id)
+    {
+        $data = $request->validate(['published' => 'required|boolean']);
+        $funnel = \App\Models\ProductFunnel::where('store_id', $this->store()->id)->findOrFail($id);
+        $funnel->update(['status' => $data['published'] ? 'published' : 'draft']);
+
+        return response()->json(['id' => $funnel->id, 'status' => $funnel->status]);
+    }
+
+    // ─── Store settings ──────────────────────────────────────────────────
+
+    private function settingsPayload(Store $store): array
+    {
+        $c = \App\Models\StoreConfiguration::getConfiguration($store->id);
+        $cod = \App\Models\PaymentSetting::where('user_id', Auth::id())->where('store_id', $store->id)
+            ->where('key', 'is_cod_enabled')->value('value');
+        $on = fn ($v) => in_array($v, [true, 1, '1', 'true'], true);
+
+        return [
+            'name' => $store->name,
+            'description' => (string) $store->description,
+            'email' => (string) $store->email,
+            'phone' => (string) $store->phone,
+            'logo' => $c['logo'] ?? null,
+            'primary_color' => (string) ($c['primary_color'] ?? ''),
+            'store_status' => $on($c['store_status'] ?? true),
+            'maintenance_mode' => $on($c['maintenance_mode'] ?? false),
+            'cod' => $on($cod),
+            'facebook_pixel' => (string) ($c['facebook_pixel'] ?? ''),
+            'tiktok_pixel' => (string) ($c['tiktok_pixel'] ?? ''),
+            'url' => url($store->slug),
+        ];
+    }
+
+    public function settings()
+    {
+        return response()->json($this->settingsPayload($this->store()));
+    }
+
+    /** Partial update (multipart when a logo is sent): only the fields present change. */
+    public function updateSettings(Request $request)
+    {
+        $store = $this->store();
+        $data = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'description' => 'sometimes|nullable|string|max:2000',
+            'email' => 'sometimes|nullable|email|max:255',
+            'phone' => 'sometimes|nullable|string|max:30',
+            'primary_color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'store_status' => 'sometimes|boolean',
+            'maintenance_mode' => 'sometimes|boolean',
+            'cod' => 'sometimes|boolean',
+            'facebook_pixel' => ['sometimes', 'nullable', 'regex:/^\d{0,20}$/'],
+            'tiktok_pixel' => ['sometimes', 'nullable', 'regex:/^[A-Za-z0-9]{0,40}$/'],
+            'logo' => 'sometimes|image|max:4096',
+        ]);
+
+        $store->fill(array_intersect_key($data, array_flip(['name', 'description', 'email', 'phone'])));
+        if ($store->isDirty()) {
+            $store->save();
+        }
+
+        $config = array_intersect_key($data, array_flip(['primary_color', 'store_status', 'maintenance_mode', 'facebook_pixel', 'tiktok_pixel']));
+        $config = array_map(fn ($v) => $v ?? '', $config);
+        if ($request->hasFile('logo')) {
+            $config['logo'] = '/storage/' . $request->file('logo')->store('stores', 'public');
+        }
+        if ($config) {
+            \App\Models\StoreConfiguration::updateConfiguration($store->id, $config);
+        }
+
+        if (array_key_exists('cod', $data)) {
+            \App\Models\PaymentSetting::updateOrCreateSetting(Auth::id(), 'is_cod_enabled', $data['cod'] ? '1' : '0', $store->id);
+        }
+
+        return response()->json($this->settingsPayload($store->fresh()));
+    }
+
     public function storeShipping(Request $request)
     {
         $store = $this->store();

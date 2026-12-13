@@ -37,7 +37,7 @@ export default function MobileAppDownload({ app }: { app: MobileAppInfo }) {
                             Votre boutique dans votre poche
                         </h2>
                         <p className="mt-2 max-w-lg text-white/90">
-                            Avec l’application My Store Asap Vendeur, recevez vos commandes en temps réel et gérez vos produits
+                            Avec l’application MyStoreAsap, recevez vos commandes en temps réel et gérez vos produits
                             depuis votre téléphone, même loin de votre ordinateur.
                         </p>
                         <div className="mt-6 flex flex-wrap items-center gap-3">

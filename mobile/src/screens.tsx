@@ -8,7 +8,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { useFocusEffect } from '@react-navigation/native';
-import { api, imageUrl, money, Order, saveStoreId, saveToken, STATUSES } from './api';
+import { api, getStoreId, imageUrl, money, Order, saveStoreId, saveToken, SITE_URL, STATUSES } from './api';
 import { CURRENT_VERSION, installUpdate, UpdateInfo } from './update';
 
 export const GREEN = '#0b4d36';
@@ -165,7 +165,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
       <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'center', padding: 24 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
           <Image source={require('../assets/icon.png')} style={[s.logo, { backgroundColor: 'transparent' }]} />
-          <Text style={{ fontSize: 28, fontWeight: '900', color: '#fff' }}>My Store Asap</Text>
+          <Text style={{ fontSize: 28, fontWeight: '900', color: '#fff' }}>MyStoreAsap</Text>
           <Text style={{ color: '#bbf7d0', marginTop: 4 }}>Gérez votre boutique, où que vous soyez</Text>
         </View>
         <View style={s.loginCard}>
@@ -928,6 +928,7 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
       </LinearGradient>
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Text style={s.group}>Ma boutique</Text>
+        <Row icon="storefront-outline" label="Paramètres de la boutique" hint="Ouverture, logo, couleur, contact, pixels" onPress={() => navigation.navigate('StoreSettings')} />
         <Row icon="swap-horizontal" label="Changer de boutique" onPress={onSwitchStore} />
         <Row icon="bicycle-outline" label="Zones et prix de livraison" onPress={() => navigation.navigate('Shipping')} />
         <Row icon="folder-outline" label="Catégories" onPress={() => navigation.navigate('Categories')} />
@@ -938,6 +939,204 @@ export function SettingsScreen({ navigation, onSwitchStore, onLogout, onCheckUpd
         <Row icon="log-out-outline" label="Se déconnecter" onPress={onLogout} danger />
       </ScrollView>
     </View>
+  );
+}
+
+// ─── Sales funnels: stats + publish; building them stays on the website ─
+
+interface Funnel {
+  id: number; name: string; status: string; url: string; product: string | null; image: string | null;
+  views: number; clicks: number; orders: number; conversion: number;
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <Text style={[s.bold, { fontSize: 17 }]}>{value}</Text>
+      <Text style={[s.muted, { fontSize: 11 }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function FunnelsScreen() {
+  const [funnels, setFunnels] = useState<Funnel[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try { setFunnels(await api<Funnel[]>('/funnels')); } catch (e) { fail(e); } finally { setLoading(false); }
+  }, []);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const toggle = (f: Funnel, published: boolean) =>
+    api(`/funnels/${f.id}/status`, { method: 'POST', body: { published } }).then(load).catch(fail);
+
+  const openWeb = () => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/funnels`);
+
+  const total = funnels.reduce((a, f) => ({ views: a.views + f.views, orders: a.orders + f.orders }), { views: 0, orders: 0 });
+  const rate = total.views ? Math.round((total.orders / total.views) * 1000) / 10 : 0;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <Hero title="Tunnels de vente" subtitle={`${funnels.length} tunnel(s)`}
+        right={<Pressable style={s.pill} onPress={openWeb}><Ico n="add" size={16} color="#fff" /><Text style={s.pillText}>Créer</Text></Pressable>}>
+        <View style={[s.row, { marginTop: 16 }]}>
+          {[['Visites', total.views], ['Commandes', total.orders], ['Conversion', `${rate} %`]].map(([l, v]) => (
+            <View key={l as string} style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>{v}</Text>
+              <Text style={s.heroSub}>{l}</Text>
+            </View>
+          ))}
+        </View>
+      </Hero>
+      <FlatList
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        data={funnels}
+        keyExtractor={f => String(f.id)}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+        ListEmptyComponent={!loading ? (
+          <View>
+            <Empty icon="funnel-outline" text="Aucun tunnel de vente pour le moment." />
+            <PrimaryButton label="Créer un tunnel sur le site" onPress={openWeb} />
+          </View>
+        ) : null}
+        ListFooterComponent={funnels.length ? <Text style={[s.muted, { textAlign: 'center', marginTop: 8 }]}>La création et la modification se font sur le site web.</Text> : null}
+        renderItem={({ item }) => {
+          const live = item.status === 'published';
+          const img = imageUrl(item.image);
+          return (
+            <View style={s.card}>
+              <View style={s.rowGap}>
+                {img ? <Image source={{ uri: img }} style={s.listImg} /> : <View style={[s.listImg, { backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' }]}><Ico n="funnel-outline" size={24} color={MID} /></View>}
+                <View style={{ flex: 1 }}>
+                  <Text style={s.bold} numberOfLines={2}>{item.name}</Text>
+                  {item.product ? <Text style={s.muted} numberOfLines={1}>{item.product}</Text> : null}
+                  <View style={[s.badge, { backgroundColor: (live ? '#10b981' : '#64748b') + '22', marginTop: 4 }]}>
+                    <View style={[s.dot, { backgroundColor: live ? '#10b981' : '#64748b' }]} />
+                    <Text style={[s.badgeText, { color: live ? '#10b981' : '#64748b' }]}>{live ? 'En ligne' : 'Brouillon'}</Text>
+                  </View>
+                </View>
+                <Switch value={live} onValueChange={v => toggle(item, v)} trackColor={{ true: ACCENT }} />
+              </View>
+              <View style={[s.row, { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#eef2f0' }]}>
+                <Stat label="Visites" value={item.views} />
+                <Stat label="Clics" value={item.clicks} />
+                <Stat label="Commandes" value={item.orders} />
+                <Stat label="Conversion" value={`${item.conversion} %`} />
+              </View>
+              <View style={s.pactions}>
+                <Pressable style={s.btnIn} onPress={() => Linking.openURL(item.url)} hitSlop={6}><Ico n="open-outline" size={18} color={MID} /><Text style={s.link}>Ouvrir</Text></Pressable>
+                <Pressable style={s.btnIn} onPress={() => Share.share({ message: `${item.name} : ${item.url}` }).catch(() => {})} hitSlop={6}><Ico n="share-social-outline" size={18} color={MID} /><Text style={s.link}>Partager</Text></Pressable>
+                <Pressable style={s.btnIn} onPress={() => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/funnels/${item.id}/edit`)} hitSlop={6}><Ico n="create-outline" size={18} color="#2563eb" /><Text style={[s.link, { color: '#2563eb' }]}>Modifier</Text></Pressable>
+              </View>
+            </View>
+          );
+        }}
+      />
+    </View>
+  );
+}
+
+// ─── Store settings ──────────────────────────────────────────────────────
+
+interface StoreSettings {
+  name: string; description: string; email: string; phone: string; logo: string | null; primary_color: string;
+  store_status: boolean; maintenance_mode: boolean; cod: boolean; facebook_pixel: string; tiktok_pixel: string; url: string;
+}
+
+const COLORS = ['#0b4d36', '#16a34a', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#0f172a'];
+
+export function StoreSettingsScreen({ navigation }: any) {
+  const [f, setF] = useState<StoreSettings | null>(null);
+  const [logo, setLogo] = useState<string | null>(null); // newly picked logo (local uri)
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { api<StoreSettings>('/settings').then(setF).catch(fail); }, []);
+
+  if (!f) return <View style={s.center}><ActivityIndicator color={GREEN} /></View>;
+  const set = (patch: Partial<StoreSettings>) => setF({ ...f, ...patch });
+
+  // Switches save at once; text fields save with the button.
+  const saveNow = (patch: Partial<StoreSettings>) => {
+    set(patch);
+    api<StoreSettings>('/settings', { method: 'POST', body: patch }).then(r => setF(prev => (prev ? { ...prev, ...patch, logo: r.logo } : r))).catch(e => { fail(e); set(f); });
+  };
+
+  const pickLogo = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Permission refusée', "Autorisez l'accès aux photos dans les réglages du téléphone.");
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [1, 1] });
+    if (!res.canceled) setLogo(res.assets[0].uri);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const body = new FormData();
+      (['name', 'description', 'email', 'phone', 'primary_color', 'facebook_pixel', 'tiktok_pixel'] as const).forEach(k => body.append(k, f[k] ?? ''));
+      if (logo) body.append('logo', { uri: logo, name: 'logo.jpg', type: 'image/jpeg' } as any);
+      setF(await api<StoreSettings>('/settings', { method: 'POST', body }));
+      setLogo(null);
+      Alert.alert('Enregistré', 'Les paramètres de la boutique sont à jour.');
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  };
+
+  const shownLogo = logo || imageUrl(f.logo);
+  const Toggle = ({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
+    <View style={[s.row, { paddingVertical: 8 }]}>
+      <View style={{ flex: 1 }}><Text style={s.bold}>{label}</Text>{hint ? <Text style={s.muted}>{hint}</Text> : null}</View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: ACCENT }} />
+    </View>
+  );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <View style={s.card}>
+        <Text style={s.section}>Boutique en ligne</Text>
+        <Toggle label="Boutique ouverte" hint="Fermée, les clients ne peuvent plus commander." value={f.store_status} onChange={v => saveNow({ store_status: v })} />
+        <Toggle label="Mode maintenance" hint="Affiche une page « bientôt de retour »." value={f.maintenance_mode} onChange={v => saveNow({ maintenance_mode: v })} />
+        <Toggle label="Paiement à la livraison" value={f.cod} onChange={v => saveNow({ cod: v })} />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Identité</Text>
+        <View style={[s.rowGap, { marginTop: 8 }]}>
+          <Pressable onPress={pickLogo}>
+            {shownLogo ? <Image source={{ uri: shownLogo }} style={s.catImg} resizeMode="contain" /> : <View style={[s.catImg, s.photoEmpty]}><Ico n="image-outline" size={26} color="#94a3b8" /></View>}
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={s.bold}>Logo</Text>
+            <Text style={s.link} onPress={pickLogo}>Changer le logo</Text>
+          </View>
+        </View>
+        <Field label="Nom de la boutique" value={f.name} onChangeText={v => set({ name: v })} />
+        <Field label="Description" multiline style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} value={f.description} onChangeText={v => set({ description: v })} />
+        <Text style={[s.label, { marginTop: 14 }]}>Couleur principale</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {COLORS.map(c => (
+            <Pressable key={c} onPress={() => set({ primary_color: c })} style={[s.colorDot, { backgroundColor: c }, f.primary_color.toLowerCase() === c && s.colorOn]}>
+              {f.primary_color.toLowerCase() === c ? <Ico n="checkmark" size={18} color="#fff" /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Contact</Text>
+        <Field label="Téléphone / WhatsApp" keyboardType="phone-pad" value={f.phone} onChangeText={v => set({ phone: v })} />
+        <Field label="Email" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={v => set({ email: v })} />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Publicité</Text>
+        <Field label="Pixel Facebook (numéro)" keyboardType="number-pad" value={f.facebook_pixel} onChangeText={v => set({ facebook_pixel: v.replace(/\D/g, '') })} />
+        <Field label="Pixel TikTok" autoCapitalize="characters" value={f.tiktok_pixel} onChangeText={v => set({ tiktok_pixel: v.replace(/[^A-Za-z0-9]/g, '') })} />
+      </View>
+
+      <PrimaryButton label={saving ? 'Enregistrement…' : 'Enregistrer'} disabled={saving} onPress={save} />
+      <Text style={[s.link, { textAlign: 'center', marginTop: 16 }]} onPress={() => Linking.openURL(`${SITE_URL}/stores/${getStoreId()}/settings`)}>Plus de réglages sur le site web</Text>
+    </ScrollView>
   );
 }
 
@@ -994,6 +1193,8 @@ const s = StyleSheet.create({
   itemImg: { width: 56, height: 56, borderRadius: 10 },
   viewBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   listImg: { width: 64, height: 64, borderRadius: 12 },
+  colorDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  colorOn: { borderWidth: 3, borderColor: '#bbf7d0' },
   btnIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#e8f5ee', alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: '#6ee7a1', backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

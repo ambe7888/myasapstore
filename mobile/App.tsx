@@ -7,7 +7,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, clearStoreId, clearToken, getStoreId, hasToken, loadStoreId, loadToken, setUnauthorizedHandler } from './src/api';
 import {
-  CategoriesScreen, GREEN, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
+  CategoriesScreen, FunnelsScreen, GREEN, StoreSettingsScreen, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
   ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
 import { enableOrderNotifications, pollNewOrders } from './src/notify';
@@ -85,6 +85,7 @@ export default function App() {
                   </Tab.Screen>
                   <Tab.Screen name="Commandes" component={OrdersScreen} options={{ tabBarIcon: icon('cube', 'cube-outline') }} />
                   <Tab.Screen name="Produits" component={ProductsScreen} options={{ tabBarIcon: icon('pricetags', 'pricetags-outline') }} />
+                  <Tab.Screen name="Tunnels" component={FunnelsScreen} options={{ tabBarIcon: icon('funnel', 'funnel-outline') }} />
                   <Tab.Screen name="Réglages" options={{ tabBarIcon: icon('settings', 'settings-outline') }}>
                     {(p) => <SettingsScreen {...p} onSwitchStore={switchStore} onLogout={logout} onCheckUpdate={manualCheck} />}
                   </Tab.Screen>
@@ -94,6 +95,7 @@ export default function App() {
             <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Commande' }} />
             <Stack.Screen name="ProductForm" component={ProductFormScreen} />
             <Stack.Screen name="Shipping" component={ShippingScreen} options={{ title: 'Livraison' }} />
+            <Stack.Screen name="StoreSettings" component={StoreSettingsScreen} options={{ title: 'Paramètres de la boutique' }} />
             <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Catégories' }} />
           </Stack.Navigator>
         )}

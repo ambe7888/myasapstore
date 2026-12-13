@@ -67,7 +67,7 @@ export default function Register({ referralCode, planId }: { referralCode?: stri
     const { settings = {} } = usePage().props as any;
     const recaptchaEnabled = settings.recaptchaEnabled === 'true' || settings.recaptchaEnabled === true || settings.recaptchaEnabled === 1 || settings.recaptchaEnabled === '1';
     const primaryColor = themeColor === 'custom' ? customColor : THEME_COLORS[themeColor as keyof typeof THEME_COLORS];
-    const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
+    const { data, setData, post, processing, errors, reset, transform } = useForm<RegisterForm>({
         name: '',
         store_name: '',
         email: '',
@@ -90,17 +90,17 @@ export default function Register({ referralCode, planId }: { referralCode?: stri
                     alert(t('Please complete the reCAPTCHA verification'));
                     return;
                 }
-                const formData = { ...data, recaptcha_token: token };
+                transform(d => ({ ...d, recaptcha_token: token })); // post() options have no data key
                 post(route('register'), {
-                    data: formData,
+                    onFinish: () => reset('password', 'password_confirmation'),
                 });
             } catch {
                 alert(t('reCAPTCHA verification failed. Please try again.'));
                 return;
             }
         } else {
+            transform(d => ({ ...d, recaptcha_token: recaptchaToken }));
             post(route('register'), {
-                data: { ...data, recaptcha_token: recaptchaToken },
                 onFinish: () => reset('password', 'password_confirmation'),
             });
         }

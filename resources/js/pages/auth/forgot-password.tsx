@@ -20,7 +20,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
     const { settings = {} } = usePage().props as any;
     const recaptchaEnabled = settings.recaptchaEnabled === 'true' || settings.recaptchaEnabled === true || settings.recaptchaEnabled === 1 || settings.recaptchaEnabled === '1';
     const primaryColor = themeColor === 'custom' ? customColor : THEME_COLORS[themeColor as keyof typeof THEME_COLORS];
-    const { data, setData, post, processing, errors } = useForm<{ email: string; recaptcha_token?: string }>({
+    const { data, setData, post, processing, errors, transform } = useForm<{ email: string; recaptcha_token?: string }>({
         email: '',
     });
 
@@ -34,9 +34,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     alert(t('Please complete the reCAPTCHA verification'));
                     return;
                 }
-                post(route('password.email'), {
-                    data: { ...data, recaptcha_token: token },
-                });
+                transform(d => ({ ...d, recaptcha_token: token })); // post() options have no data key
+                post(route('password.email'));
                 return;
             } catch {
                 alert(t('reCAPTCHA verification failed. Please try again.'));
@@ -44,9 +43,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
             }
         }
 
-        post(route('password.email'), {
-            data: { ...data, recaptcha_token: recaptchaToken },
-        });
+        transform(d => ({ ...d, recaptcha_token: recaptchaToken }));
+        post(route('password.email'));
     };
 
     return (

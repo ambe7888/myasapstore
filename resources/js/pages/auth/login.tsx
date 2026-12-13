@@ -47,7 +47,7 @@ export default function Login({ status, canResetPassword, demoStores = [] }: Log
     const [hoveredStore, setHoveredStore] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
+    const { data, setData, post, processing, errors, reset, transform } = useForm<LoginForm>({
         email: '',
         password: '',
         remember: false,
@@ -78,8 +78,8 @@ export default function Login({ status, canResetPassword, demoStores = [] }: Log
                     alert(t('Please complete the reCAPTCHA verification'));
                     return;
                 }
-                const formData = { ...data, recaptcha_token: token };
-                post(route('login'), formData, {
+                transform(d => ({ ...d, recaptcha_token: token })); // post() takes options, not data
+                post(route('login'), {
                     onFinish: () => reset('password'),
                 });
                 return;
@@ -89,8 +89,8 @@ export default function Login({ status, canResetPassword, demoStores = [] }: Log
             }
         }
 
-        const formData = { ...data, recaptcha_token: recaptchaToken };
-        post(route('login'), formData, {
+        transform(d => ({ ...d, recaptcha_token: recaptchaToken }));
+        post(route('login'), {
             onFinish: () => reset('password'),
         });
     };

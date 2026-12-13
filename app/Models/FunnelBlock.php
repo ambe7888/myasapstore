@@ -106,12 +106,13 @@ class FunnelBlock extends Model
                 'show_email'       => false,
                 'show_delivery_date' => false,
                 'pulse_button'     => true,
+                'free_shipping_min_qty' => 0,
                 'trust_lines'      => ['Paiement à la livraison (0 risque)', 'Expédition express sous 24h', 'Service client disponible 7j/7'],
                 'success_message'  => 'Merci ! Votre commande est enregistrée. Un conseiller vous appelle très vite pour confirmer la livraison.',
                 'offers'           => [
-                    ['label' => '1 article', 'sublabel' => 'Offre découverte', 'qty' => 1, 'total' => 0, 'badge' => ''],
-                    ['label' => '2 articles', 'sublabel' => 'Économisez 15%', 'qty' => 2, 'total' => 0, 'badge' => 'Populaire'],
-                    ['label' => '3 articles', 'sublabel' => 'Économisez 25%', 'qty' => 3, 'total' => 0, 'badge' => 'Meilleure offre'],
+                    ['label' => '1 article', 'sublabel' => 'Offre découverte', 'qty' => 1, 'total' => 0, 'badge' => '', 'free_shipping' => false],
+                    ['label' => '2 articles', 'sublabel' => 'Économisez 15%', 'qty' => 2, 'total' => 0, 'badge' => 'Populaire', 'free_shipping' => false],
+                    ['label' => '3 articles', 'sublabel' => 'Économisez 25%', 'qty' => 3, 'total' => 0, 'badge' => 'Meilleure offre', 'free_shipping' => false],
                 ],
             ],
             'delivery_info' => [

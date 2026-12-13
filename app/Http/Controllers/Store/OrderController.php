@@ -147,19 +147,66 @@ class OrderController extends Controller
                 return back()->withErrors(['cart' => 'Your cart is empty']);
             }
 
-            // Funnel bundle offer (e.g. 2 items for a fixed total): the offer is read
-            // from the funnel's order form block, never trusted from the browser.
-            if ($request->funnel_id && $request->offer_qty) {
+            // Funnel bundle offer (e.g. "Savon seul 6k", "Boule + Savon 7k", "2 items = free shipping"):
+            // the offer and free-shipping threshold are read from the funnel's order form block, never trusted from the browser.
+            if ($request->funnel_id) {
                 $offerBlock = \App\Models\FunnelBlock::where('type', 'order_form')
                     ->whereHas('funnel', fn ($q) => $q->where('id', $request->funnel_id)->where('store_id', $request->store_id))
                     ->first();
-                foreach (($offerBlock->settings['offers'] ?? []) as $offer) {
-                    $offerTotal = (float) ($offer['total'] ?? 0);
-                    if ((int) ($offer['qty'] ?? 0) === (int) $request->offer_qty && $offerTotal > 0) {
-                        $bundleDiscount = max(0, (float) $calculation['subtotal'] - $offerTotal);
-                        $calculation['discount'] += $bundleDiscount;
-                        $calculation['total'] = max(0, $calculation['total'] - $bundleDiscount);
-                        break;
+
+                if ($offerBlock) {
+                    $blockSettings = $offerBlock->settings ?? [];
+                    $offers = $blockSettings['offers'] ?? [];
+                    $matchedOffer = null;
+                    $orderedQty = max(1, (int) ($request->quantity ?? 1));
+
+                    if ($request->filled('offer_index') && is_numeric($request->offer_index)) {
+                        $idx = (int) $request->offer_index;
+                        if (isset($offers[$idx]) && (int) ($offers[$idx]['qty'] ?? 0) === $orderedQty) {
+                            $matchedOffer = $offers[$idx];
+                        }
+                    }
+
+                    if (!$matchedOffer && $request->offer_qty) {
+                        foreach ($offers as $offer) {
+                            if ((int) ($offer['qty'] ?? 0) === (int) $request->offer_qty) {
+                                $matchedOffer = $offer;
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($matchedOffer) {
+                        $offerTotal = (float) ($matchedOffer['total'] ?? 0);
+                        if ($offerTotal > 0) {
+                            if ($offerTotal <= (float) $calculation['subtotal']) {
+                                $bundleDiscount = (float) $calculation['subtotal'] - $offerTotal;
+                                $calculation['discount'] += $bundleDiscount;
+                                $calculation['total'] = max(0, (float) $calculation['total'] - $bundleDiscount);
+                            } else {
+                                // Pack offer priced above base unit price (e.g., product + add-on like Boule + Savon)
+                                $delta = $offerTotal - (float) $calculation['subtotal'];
+                                $calculation['subtotal'] = $offerTotal;
+                                $calculation['total'] = max(0, (float) $calculation['total'] + $delta);
+                            }
+                        }
+
+                        if (!empty($matchedOffer['label'])) {
+                            $offerNote = 'Offre : ' . trim((string) $matchedOffer['label']);
+                            $existingNotes = trim((string) $request->notes);
+                            $request->merge([
+                                'notes' => $existingNotes !== '' ? $offerNote . ' | ' . $existingNotes : $offerNote,
+                            ]);
+                        }
+                    }
+
+                    $freeMinQty = (int) ($blockSettings['free_shipping_min_qty'] ?? 0);
+                    $isOfferFreeShipping = !empty($matchedOffer['free_shipping']);
+                    $isQtyFreeShipping = $freeMinQty > 0 && $orderedQty >= $freeMinQty;
+
+                    if (($isOfferFreeShipping || $isQtyFreeShipping) && (float) $calculation['shipping'] > 0) {
+                        $calculation['total'] = max(0, (float) $calculation['total'] - (float) $calculation['shipping']);
+                        $calculation['shipping'] = 0;
                     }
                 }
             }

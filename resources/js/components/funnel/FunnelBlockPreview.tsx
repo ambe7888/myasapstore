@@ -1405,10 +1405,22 @@ export default function FunnelBlockPreview({
             <div className="p-5 space-y-4">
               {offers.length > 0 && (
                 <div className="space-y-2">
+                  {Number(s.free_shipping_min_qty) > 0 && (
+                    <div className="flex justify-end">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <Truck className="h-3 w-3" />
+                        Livraison gratuite dès {s.free_shipping_min_qty} achetés
+                      </span>
+                    </div>
+                  )}
                   {offers.map((o: any, i: number) => {
-                    const active = o.badge ? true : i === 0 && !offers.some((x) => x.badge);
+                    const firstBadged = offers.findIndex((x) => x.badge && x.badge.trim().length > 0);
+                    const active = firstBadged >= 0 ? i === firstBadged : i === 0;
                     const full = unitPrice * (Number(o.qty) || 1);
                     const val = Number(o.total) > 0 ? Number(o.total) : full;
+                    const freeShip =
+                      Boolean(o.free_shipping) ||
+                      (Number(s.free_shipping_min_qty) > 0 && Number(o.qty) >= Number(s.free_shipping_min_qty));
                     return (
                       <div
                         key={i}
@@ -1426,7 +1438,14 @@ export default function FunnelBlockPreview({
                             {active && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />}
                           </span>
                           <div>
-                            <p className="text-sm font-bold text-slate-900">{o.label || `Offre ${i + 1}`}</p>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-sm font-bold text-slate-900">{o.label || `Offre ${i + 1}`}</p>
+                              {freeShip && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Livraison gratuite
+                                </span>
+                              )}
+                            </div>
                             {o.sublabel && <p className="text-[11px] text-slate-500">{o.sublabel}</p>}
                           </div>
                         </div>

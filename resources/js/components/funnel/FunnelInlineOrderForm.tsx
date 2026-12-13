@@ -25,6 +25,7 @@ interface Offer {
   qty: number;
   total: number;
   badge?: string;
+  free_shipping?: boolean;
 }
 
 interface Props {
@@ -94,7 +95,11 @@ export default function FunnelInlineOrderForm({
   const subtotal = offer && Number(offer.total) > 0 ? Number(offer.total) : standardTotal;
   const bundleSavings = Math.max(0, standardTotal - subtotal);
   const shipping = shippingMethods.find((m) => m.id.toString() === shippingId);
-  const shippingCost = Number(shipping?.cost || 0);
+  const rawShippingCost = Number(shipping?.cost || 0);
+  const freeMinQty = Number(s.free_shipping_min_qty || 0);
+  const hasFreeShipping =
+    Boolean(offer?.free_shipping) || (freeMinQty > 0 && qty >= freeMinQty);
+  const shippingCost = hasFreeShipping ? 0 : rawShippingCost;
   const total = subtotal + shippingCost;
   const variants: any[] = Array.isArray(product.variants) ? product.variants : [];
 
@@ -144,6 +149,7 @@ export default function FunnelInlineOrderForm({
         notes,
         funnel_id: funnelId,
         offer_qty: offer ? Number(offer.qty) : null,
+        offer_index: offer ? safeOfferIdx : null,
       } as any,
       {
         preserveState: true,
@@ -281,15 +287,25 @@ export default function FunnelInlineOrderForm({
           {/* Step 1: Tiered Pack Offers (YouCan style) */}
           {offers.length > 0 && (
             <div className="space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                1. Choisissez votre offre
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  1. Choisissez votre offre
+                </p>
+                {freeMinQty > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <Truck className="h-3 w-3" />
+                    Livraison gratuite dès {freeMinQty} achetés
+                  </span>
+                )}
+              </div>
               <div className="space-y-2.5">
                 {offers.map((o, i) => {
                   const fullPrice = unitPrice * Number(o.qty);
                   const offerPrice = Number(o.total) > 0 ? Number(o.total) : fullPrice;
                   const saved = Math.max(0, fullPrice - offerPrice);
                   const savedPct = fullPrice > 0 && saved > 0 ? Math.round((saved / fullPrice) * 100) : 0;
+                  const offerFreeShip =
+                    Boolean(o.free_shipping) || (freeMinQty > 0 && Number(o.qty) >= freeMinQty);
                   const active = i === safeOfferIdx;
 
                   return (
@@ -322,6 +338,11 @@ export default function FunnelInlineOrderForm({
                                 style={{ backgroundColor: color }}
                               >
                                 -{savedPct}%
+                              </span>
+                            )}
+                            {offerFreeShip && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Livraison gratuite
                               </span>
                             )}
                           </div>
@@ -543,7 +564,7 @@ export default function FunnelInlineOrderForm({
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm space-y-2">
             <div className="flex justify-between text-slate-600">
               <span>Sous-total ({qty} article{qty > 1 ? 's' : ''})</span>
-              <span className="font-semibold text-slate-800 tabular-nums">{formatAmount(standardTotal)}</span>
+              <span className="font-semibold text-slate-800 tabular-nums">{formatAmount(subtotal)}</span>
             </div>
             {bundleSavings > 0 && (
               <div className="flex justify-between text-emerald-700 font-semibold">
@@ -554,7 +575,9 @@ export default function FunnelInlineOrderForm({
             <div className="flex justify-between text-slate-600">
               <span>Livraison</span>
               {shippingCost === 0 ? (
-                <span className="font-bold text-emerald-600">Gratuite</span>
+                <span className="font-bold text-emerald-600">
+                  {hasFreeShipping && rawShippingCost > 0 ? 'Gratuite (Offerte !)' : 'Gratuite'}
+                </span>
               ) : (
                 <span className="font-semibold text-slate-800 tabular-nums">{formatAmount(shippingCost)}</span>
               )}

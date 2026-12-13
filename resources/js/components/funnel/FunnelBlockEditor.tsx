@@ -870,6 +870,15 @@ export default function FunnelBlockEditor({ block, onChange }: Props) {
         </Section>
 
         <Section title="Packs & Offres (YouCan COD)">
+          <Field label="Livraison gratuite dès X articles (0 = désactivé)">
+            <Input
+              className="h-8 text-xs"
+              type="number"
+              min={0}
+              value={s.free_shipping_min_qty ?? 0}
+              onChange={(e) => set('free_shipping_min_qty', Math.max(0, Number(e.target.value)))}
+            />
+          </Field>
           <p className="text-[11px] text-slate-400">
             Laissez le prix à 0 pour calculer automatiquement (prix produit × quantité).
           </p>
@@ -944,6 +953,16 @@ export default function FunnelBlockEditor({ block, onChange }: Props) {
                     setArr('offers', arr);
                   }}
                 />
+                <ToggleRow
+                  id={`offer_fs_${i}`}
+                  label="Livraison gratuite sur ce pack"
+                  checked={!!o.free_shipping}
+                  onChange={(v) => {
+                    const arr = [...(s.offers || [])];
+                    arr[i] = { ...o, free_shipping: v };
+                    setArr('offers', arr);
+                  }}
+                />
               </div>
             ))}
             <Button
@@ -951,7 +970,7 @@ export default function FunnelBlockEditor({ block, onChange }: Props) {
               variant="outline"
               size="sm"
               className="w-full gap-1.5 text-xs h-8"
-              onClick={() => setArr('offers', [...(s.offers || []), { label: '', sublabel: '', qty: 1, total: 0, badge: '' }])}
+              onClick={() => setArr('offers', [...(s.offers || []), { label: '', sublabel: '', qty: 1, total: 0, badge: '', free_shipping: false }])}
             >
               <Plus className="h-3.5 w-3.5" /> Ajouter un pack
             </Button>

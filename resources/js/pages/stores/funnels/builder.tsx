@@ -670,10 +670,10 @@ export default function FunnelBuilder({
       </header>
 
       {/* ── Main 3-Panel Studio Layout ── */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* LEFT SIDEBAR — Shopify Outline / Blocks / Theme / Stats */}
-        <aside className="w-72 flex-shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden">
-          <nav className="grid grid-cols-4 border-b border-slate-200 bg-white">
+        <aside className="w-72 flex-shrink-0 bg-white border-r border-slate-200 flex flex-col min-h-0 overflow-hidden">
+          <nav className="grid grid-cols-4 border-b border-slate-200 bg-white shrink-0">
             {[
               { id: 'outline', label: 'Sections', icon: Layers },
               { id: 'blocks', label: 'Blocs', icon: LayoutGrid },
@@ -700,7 +700,7 @@ export default function FunnelBuilder({
             })}
           </nav>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {/* TAB 1: Shopify-Style Section Outline Tree */}
             {activeTab === 'outline' && (
               <div className="p-3 space-y-2">
@@ -1158,7 +1158,7 @@ export default function FunnelBuilder({
 
         {/* CENTER — Interactive Visual Canvas */}
         <main
-          className="flex-1 overflow-y-auto flex flex-col items-center py-6 px-4 sm:px-8"
+          className="flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain py-6 pb-20 px-4 sm:px-8"
           style={{
             backgroundColor: '#f8fafc',
             backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
@@ -1169,12 +1169,12 @@ export default function FunnelBuilder({
           {/* Device Bezel Wrapper */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full transition-all duration-300 ${
+            className={`w-full mx-auto transition-all duration-300 ${
               previewMode === 'mobile'
-                ? 'rounded-[2.25rem] border-[10px] border-slate-900 shadow-2xl bg-white overflow-hidden'
+                ? 'rounded-[2.25rem] border-[10px] border-slate-900 shadow-2xl bg-white overflow-x-clip'
                 : previewMode === 'tablet'
-                  ? 'rounded-2xl border-[6px] border-slate-800 shadow-2xl bg-white overflow-hidden'
-                  : 'rounded-2xl border border-slate-200/90 shadow-xl bg-white overflow-hidden'
+                  ? 'rounded-2xl border-[6px] border-slate-800 shadow-2xl bg-white overflow-x-clip'
+                  : 'rounded-2xl border border-slate-200/90 shadow-xl bg-white overflow-x-clip'
             }`}
             style={{ maxWidth: canvasMaxWidth }}
             onDragOver={(e) => e.preventDefault()}
@@ -1429,10 +1429,10 @@ export default function FunnelBuilder({
         </main>
 
         {/* RIGHT INSPECTOR — Block Settings */}
-        <aside className="w-80 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
+        <aside className="w-80 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col min-h-0 overflow-hidden">
           {selectedBlock ? (
             <>
-              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
+              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-white shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                     <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -1467,7 +1467,7 @@ export default function FunnelBuilder({
                   </Button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 <FunnelBlockEditor
                   key={selectedBlock._tempId}
                   block={selectedBlock}
@@ -1511,7 +1511,7 @@ export default function FunnelBuilder({
               Choisissez le bloc à insérer juste en dessous de cette section.
             </DialogDescription>
           </DialogHeader>
-          <div className="overflow-y-auto flex-1 px-2 pb-4">
+          <div className="overflow-y-auto flex-1 min-h-0 px-2 pb-4">
             <FunnelBlockPalette
               blockTypes={block_types}
               compact

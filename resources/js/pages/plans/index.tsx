@@ -42,6 +42,7 @@ import { PlanSubscriptionModal } from '@/components/plan-subscription-modal';
 import { Permission } from '@/components/Permission';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatSuperadminCurrency } from '@/utils/helpers';
+import { trackPlatformEvent } from '@/utils/platform-pixel';
 
 interface Plan {
   id: number;
@@ -81,7 +82,7 @@ interface Props {
 
 export default function Plans({ plans: initialPlans, billingCycle: initialBillingCycle = 'monthly', hasDefaultPlan, isAdmin = false, currentPlan, subscription, userTrialUsed, paymentMethods = [], activePlansCount = 0 }: Props) {
   const { t } = useTranslation();
-  const { flash } = usePage().props as any;
+  const { flash, superadminSettings } = usePage().props as any;
   const [plans, setPlans] = useState<Plan[]>(initialPlans);
   const { hasPermission } = usePermissions();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(initialBillingCycle);
@@ -169,6 +170,15 @@ export default function Plans({ plans: initialPlans, billingCycle: initialBillin
         const paymentMethods = await response.json();
         setSelectedPlan({ ...plan, paymentMethods });
         setIsSubscriptionModalOpen(true);
+        // Platform ad tracking: the seller opened the payment window of a plan.
+        trackPlatformEvent('InitiateCheckout', {
+          value: Number(plan.price) || 0,
+          currency: String(superadminSettings?.defaultCurrency || 'XOF').toUpperCase(),
+          content_name: plan.name,
+          content_ids: [String(plan.id)],
+          content_type: 'product',
+          num_items: 1,
+        });
       } catch (error) {
         toast.error(t('Failed to load payment methods'));
       }

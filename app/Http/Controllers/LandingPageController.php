@@ -179,6 +179,9 @@ class LandingPageController extends Controller
             'business_id' => null
         ]);
 
+        // Platform ad tracking: a visitor contacted us from the marketing site.
+        \App\Support\PlatformPixel::track('Lead', ['content_name' => 'Formulaire de contact'], null, ['email' => $request->email]);
+
         return back()->with('success', __('Thank you for your message. We will get back to you soon!'));
     }
 

@@ -395,7 +395,15 @@ class PlanController extends Controller
         
         // Enforce plan limitations for trial
         enforcePlanLimitations($user->fresh());
-        
+
+        // Platform ad tracking: the seller started a free trial.
+        \App\Support\PlatformPixel::track('StartTrial', [
+            'content_name' => $plan->name,
+            'content_ids' => [(string) $plan->id],
+            'value' => 0,
+            'currency' => \App\Support\PlatformPixel::currency(),
+        ], $user);
+
         return back()->with('success', __('Trial started successfully'));
     }
     

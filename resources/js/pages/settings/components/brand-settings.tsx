@@ -25,6 +25,8 @@ export interface BrandSettings {
   titleText: string;
   footerText: string;
   platformMetaPixelId?: string;
+  platformMetaCapiToken?: string;
+  platformMetaTestEventCode?: string;
   themeColor: ThemeColor;
   customColor: string;
   sidebarVariant: string;
@@ -65,6 +67,8 @@ export const getBrandSettings = (userSettings?: Record<string, string>): BrandSe
       titleText: userSettings.titleText || DEFAULT_BRAND_SETTINGS.titleText,
       footerText: userSettings.footerText || DEFAULT_BRAND_SETTINGS.footerText,
       platformMetaPixelId: userSettings.platformMetaPixelId || '',
+      platformMetaCapiToken: userSettings.platformMetaCapiToken || '',
+      platformMetaTestEventCode: userSettings.platformMetaTestEventCode || '',
       themeColor: (userSettings.themeColor as ThemeColor) || DEFAULT_BRAND_SETTINGS.themeColor,
       customColor: userSettings.customColor || DEFAULT_BRAND_SETTINGS.customColor,
       sidebarVariant: userSettings.sidebarVariant || DEFAULT_BRAND_SETTINGS.sidebarVariant,
@@ -95,7 +99,15 @@ export default function BrandSettings({ userSettings }: BrandSettingsProps) {
   const { t } = useTranslation();
   const { props } = usePage();
   const currentGlobalSettings = (props as any).globalSettings;
-  const [settings, setSettings] = useState<BrandSettings>(() => getBrandSettings(currentGlobalSettings || userSettings));
+  // The Conversions API key is kept out of the settings shared with every page: read it from
+  // the settings page's own data, so saving this form never wipes it.
+  const systemSettings = (props as any).systemSettings || {};
+  const loadSettings = (): BrandSettings => ({
+    ...getBrandSettings(currentGlobalSettings || userSettings),
+    platformMetaCapiToken: systemSettings.platformMetaCapiToken || '',
+    platformMetaTestEventCode: systemSettings.platformMetaTestEventCode || '',
+  });
+  const [settings, setSettings] = useState<BrandSettings>(loadSettings);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<'logos' | 'text' | 'theme'>('logos');
@@ -114,7 +126,7 @@ export default function BrandSettings({ userSettings }: BrandSettingsProps) {
   useEffect(() => {
     if (isSaving) return; // Don't reset form while saving
 
-    const brandSettings = getBrandSettings(currentGlobalSettings || userSettings);
+    const brandSettings = loadSettings();
     setSettings(brandSettings);
 
     // Also sync sidebar settings from localStorage
@@ -473,6 +485,32 @@ export default function BrandSettings({ userSettings }: BrandSettingsProps) {
                     />
                     <p className="text-xs text-muted-foreground">
                       {t("ID du pixel (chiffres uniquement) installé sur le site vitrine, l'inscription et l'assistant de configuration, jamais sur les boutiques des vendeurs.")}
+                    </p>
+
+                    <Label htmlFor="platformMetaCapiToken">{t("Clé de l'API Conversions (facultatif)")}</Label>
+                    <Input
+                      id="platformMetaCapiToken"
+                      name="platformMetaCapiToken"
+                      type="password"
+                      autoComplete="off"
+                      value={settings.platformMetaCapiToken || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, platformMetaCapiToken: e.target.value.trim() }))}
+                      placeholder="EAAB..."
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("Gestionnaire d'événements Meta > votre pixel > Paramètres > API Conversions > Générer un jeton d'accès. Les inscriptions et paiements sont alors aussi envoyés par le serveur, même quand le navigateur bloque le pixel.")}
+                    </p>
+
+                    <Label htmlFor="platformMetaTestEventCode">{t("Code de test des événements (facultatif)")}</Label>
+                    <Input
+                      id="platformMetaTestEventCode"
+                      name="platformMetaTestEventCode"
+                      value={settings.platformMetaTestEventCode || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, platformMetaTestEventCode: e.target.value.trim() }))}
+                      placeholder="TEST12345"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t("Uniquement pour vérifier l'installation dans l'onglet « Tester les événements » de Meta. Videz ce champ ensuite, sinon les conversions serveur restent en mode test.")}
                     </p>
                   </div>
                 )}

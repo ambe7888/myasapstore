@@ -62,6 +62,36 @@ class PlanOrder extends Model
                 }
             }
         });
+
+        // Platform ad tracking: a paid plan order went through. Every payment gateway and the
+        // manual approval of a bank transfer end with an "approved" order, so this covers them all.
+        static::created(function (PlanOrder $planOrder) {
+            if ($planOrder->status === 'approved') {
+                $planOrder->trackPurchase();
+            }
+        });
+        static::updated(function (PlanOrder $planOrder) {
+            if ($planOrder->status === 'approved' && $planOrder->wasChanged('status')) {
+                $planOrder->trackPurchase();
+            }
+        });
+    }
+
+    private function trackPurchase(): void
+    {
+        $value = (float) $this->final_price;
+        if ($value <= 0 || !$this->user) {
+            return;
+        }
+
+        \App\Support\PlatformPixel::track('Purchase', [
+            'value' => $value,
+            'currency' => \App\Support\PlatformPixel::currency(),
+            'content_name' => $this->plan?->name,
+            'content_ids' => [(string) $this->plan_id],
+            'content_type' => 'product',
+            'num_items' => 1,
+        ], $this->user, [], 'plan_order_' . $this->id);
     }
 
     public function user()

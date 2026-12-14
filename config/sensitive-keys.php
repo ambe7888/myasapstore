@@ -28,4 +28,9 @@ return [
     'aws_bucket',
     'aws_url',
     'aws_endpoint',
+
+    // API keys and tokens
+    'chatgptKey',
+    'whatsapp_cloud_access_token',
+    'platformMetaCapiToken',
 ];

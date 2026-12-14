@@ -117,7 +117,15 @@ class RegisteredUserController extends Controller
         }
 
         Auth::login($user);
-        
+
+        // Platform ad tracking: a new seller signed up (the main Facebook campaign conversion).
+        \App\Support\PlatformPixel::track('CompleteRegistration', [
+            'content_name' => 'Inscription vendeur',
+            'status' => true,
+            'value' => 0,
+            'currency' => \App\Support\PlatformPixel::currency(),
+        ], $user);
+
         // Check if email verification is enabled
         $emailVerificationEnabled = getSetting('emailVerification', false);
         if ($emailVerificationEnabled) {

@@ -176,6 +176,9 @@ class StoreSetupController extends Controller
 
         $this->markDone($store);
 
+        // Platform ad tracking: the seller finished setting up their store.
+        \App\Support\PlatformPixel::track('StoreSetupCompleted', ['content_name' => 'Boutique configurée'], $user);
+
         return redirect()->route('dashboard')->with('success', 'Votre boutique est prête ! Ajoutez maintenant vos premiers produits.');
     }
 

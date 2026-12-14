@@ -69,6 +69,8 @@ class SystemSettingsController extends Controller
                 'settings.titleText' => 'nullable|string|max:255',
                 'settings.footerText' => 'nullable|string|max:500',
                 'settings.platformMetaPixelId' => ['nullable', 'string', 'max:30', 'regex:/^\d*$/'],
+                'settings.platformMetaCapiToken' => ['nullable', 'string', 'max:500', 'regex:/^[A-Za-z0-9_-]*$/'],
+                'settings.platformMetaTestEventCode' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]*$/'],
                 'settings.themeColor' => 'nullable|string|in:blue,green,purple,orange,red,custom',
                 'settings.customColor' => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
                 'settings.sidebarVariant' => 'nullable|string|in:inset,floating,minimal',
@@ -79,7 +81,12 @@ class SystemSettingsController extends Controller
 
             $user = auth()->user();
             $storeId = $user->type === 'company' ? getCurrentStoreId($user) : null;
-            
+
+            // The platform's own ad tracking belongs to the superadmin only.
+            if ($user->type !== 'superadmin') {
+                unset($validated['settings']['platformMetaPixelId'], $validated['settings']['platformMetaCapiToken'], $validated['settings']['platformMetaTestEventCode']);
+            }
+
             foreach ($validated['settings'] as $key => $value) {
                 updateSetting($key, $value, $user->id, $storeId);
             }

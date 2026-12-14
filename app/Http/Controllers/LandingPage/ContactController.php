@@ -55,6 +55,9 @@ class ContactController extends Controller
             'is_landing_page' => true
         ]);
 
+        // Platform ad tracking: a visitor contacted us from the marketing site.
+        \App\Support\PlatformPixel::track('Lead', ['content_name' => 'Formulaire de contact'], null, ['email' => $request->email]);
+
         return back()->with('success', __('Contact created successfully!'));
     }
 

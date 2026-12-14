@@ -231,7 +231,10 @@ class HandleInertiaRequests extends Middleware
                 'info'    => $request->session()->get('info'),
             ],
             'globalSettings' => $globalSettings,
-            'superadminSettings' => !$request->is('install/*') && !$request->is('update/*') && file_exists(storage_path('installed')) ? array_merge(defaultSettings(), getSuperadminSettings()) : defaultSettings(),
+            // Same filter as globalSettings: these props are in every page's source, storefronts included.
+            'superadminSettings' => $this->filterSensitiveSettings(!$request->is('install/*') && !$request->is('update/*') && file_exists(storage_path('installed')) ? array_merge(defaultSettings(), getSuperadminSettings()) : defaultSettings()),
+            // Platform Meta pixel id and the conversions waiting to be fired (platform pages only).
+            'platformPixel' => fn () => file_exists(storage_path('installed')) && \App\Support\PlatformPixel::isPlatformRequest($request, $store ?? null) ? \App\Support\PlatformPixel::forBrowser($request) : null,
             'storeCurrency' => $storeCurrency,
             'store' => $store ? $this->formatSharedStore($store) : null,
             'dynamicTitleText' => !$request->is('install/*') && !$request->is('update/*') && file_exists(storage_path('installed')) ? getSetting('titleText', config('app.name', 'My Store Asap')) : config('app.name', 'My Store Asap'),

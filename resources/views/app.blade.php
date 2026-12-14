@@ -132,15 +132,9 @@
 
         {{-- Platform-level Meta Pixel (superadmin setting) for the SaaS marketing / signup pages, never on storefronts --}}
         @php
-            $routeName = request()->route()?->getName() ?? '';
-            $isStorefront = (isset($resolvedStore) && $resolvedStore)
-                || request()->attributes->get('resolved_store')
-                || str_starts_with($routeName, 'store.');
-            $platformPixelId = '';
-            if (!$isStorefront && file_exists(storage_path('installed'))) {
-                $superAdminId = superAdminId();
-                $platformPixelId = preg_replace('/\D/', '', (string) getSetting('platformMetaPixelId', '', $superAdminId));
-            }
+            $platformPixelId = \App\Support\PlatformPixel::isPlatformRequest(request(), $resolvedStore ?? null)
+                ? \App\Support\PlatformPixel::pixelId()
+                : '';
         @endphp
         @if($platformPixelId)
         <script>

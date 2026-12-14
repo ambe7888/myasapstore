@@ -14,6 +14,7 @@ import { CustomToast } from './components/custom-toast';
 import { initializeGlobalSettings } from './utils/globalSettings';
 import { initPerformanceMonitoring, lazyLoadImages } from './utils/performance';
 import { setupFlashMessages } from './utils/flash-messages';
+import { syncPlatformPixel } from './utils/platform-pixel';
 import './i18n'; // Import i18n configuration
 import './utils/axios-config'; // Import axios configuration
 
@@ -122,6 +123,9 @@ createInertiaApp({
 
         // Update global page data on navigation and re-render with new settings
         router.on('navigate', (event) => {
+            // Platform Meta pixel: page views and queued conversions (signup, payment...).
+            syncPlatformPixel(event.detail.page);
+
             try {
                 (window as any).page = event.detail.page;
 

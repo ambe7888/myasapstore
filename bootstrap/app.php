@@ -23,7 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->encryptCookies(except: ['appearance']);
+        // _fbp / _fbc are written by the Meta pixel script, not by Laravel: read them as they are.
+        $middleware->encryptCookies(except: ['appearance', '_fbp', '_fbc']);
 
         $middleware->web(append: [
             CheckInstallation::class,

@@ -854,37 +854,12 @@ class ProductController extends BaseController
         $user = Auth::user();
         $currentStoreId = getCurrentStoreId($user);
 
-        $request->validate([
-            'action' => 'required|string|in:delete,activate,deactivate,move_category,edit',
-            'select_all' => 'sometimes|boolean',
+        $data = $request->validate(ProductBulkEditService::rules() + [
             'filter_category_id' => 'nullable|integer',
-            'ids' => 'required_unless:select_all,true|array',
-            'ids.*' => 'integer',
-            'category_id' => 'required_if:action,move_category|nullable|integer',
-            'label' => 'nullable|string|max:120',
-            'changes' => 'required_if:action,edit|array',
-            'changes.price.mode' => 'nullable|string|in:set,increase_percent,decrease_percent,increase_amount,decrease_amount',
-            'changes.price.value' => 'required_with:changes.price.mode|nullable|numeric|min:0',
-            'changes.sale_price.mode' => 'nullable|string|in:set,percent_off,remove',
-            'changes.sale_price.value' => 'required_if:changes.sale_price.mode,set,percent_off|nullable|numeric|min:0',
-            'changes.categories.mode' => 'nullable|string|in:replace,add,remove',
-            'changes.categories.ids' => 'required_with:changes.categories.mode|array',
-            'changes.categories.ids.*' => 'integer',
-            'changes.description.mode' => 'nullable|string|in:replace,prepend,append',
-            'changes.description.value' => 'nullable|string',
-            'changes.stock.mode' => 'nullable|string|in:set,increase,decrease',
-            'changes.stock.value' => 'required_with:changes.stock.mode|nullable|integer|min:0',
-            'changes.tax_id.mode' => 'nullable|string|in:set',
-            'changes.tax_id.value' => 'nullable',
-            'changes.is_active.mode' => 'nullable|string|in:set',
-            'changes.is_active.value' => 'nullable|boolean',
         ]);
 
-        if (($request->input('changes.sale_price.mode') === 'percent_off') && (float) $request->input('changes.sale_price.value') >= 100) {
-            return redirect()->back()->with('error', __('La réduction doit être inférieure à 100 %.'));
-        }
-        if (in_array($request->input('changes.price.mode'), ['decrease_percent'], true) && (float) $request->input('changes.price.value') >= 100) {
-            return redirect()->back()->with('error', __('La baisse doit être inférieure à 100 %.'));
+        if ($error = ProductBulkEditService::extraError($data)) {
+            return redirect()->back()->with('error', $error);
         }
 
         $action = $request->action;
@@ -935,28 +910,10 @@ class ProductController extends BaseController
             }
         }
 
-        $changes = match ($action) {
-            'activate' => ['is_active' => ['mode' => 'set', 'value' => true]],
-            'deactivate' => ['is_active' => ['mode' => 'set', 'value' => false]],
-            'move_category' => ['categories' => ['mode' => 'replace', 'ids' => [(int) $request->category_id]]],
-            'edit' => $request->input('changes', []),
-        };
+        [$startsAt, $endsAt] = ProductBulkEditService::dates($data);
+        $result = $bulkEdits->apply($query, ProductBulkEditService::changesFor($data), $currentStoreId, $user, $data['label'] ?? null, $startsAt, $endsAt);
 
-        $result = $bulkEdits->apply($query, $changes, $currentStoreId, $user, $request->input('label'));
-
-        if ($result['updated'] === 0 && $result['skipped_sale'] === 0 && $result['skipped_activation'] === 0) {
-            return redirect()->back()->with('success', __('Aucun changement : les produits avaient déjà ces valeurs.'));
-        }
-
-        $message = __(':count produit(s) modifié(s). Vous pouvez annuler depuis l\'historique des modifications groupées.', ['count' => $result['updated']]);
-        if ($result['skipped_sale'] > 0) {
-            $message .= ' ' . __(':count produit(s) ignoré(s) pour le prix promo (prix normal déjà inférieur ou égal).', ['count' => $result['skipped_sale']]);
-        }
-        if ($result['skipped_activation'] > 0) {
-            $message .= ' ' . __(':count produit(s) non activé(s) : limite de produits de votre plan atteinte.', ['count' => $result['skipped_activation']]);
-        }
-
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('success', ProductBulkEditService::resultMessage($result));
     }
 
     /**
@@ -992,21 +949,35 @@ class ProductController extends BaseController
 
         $edit = ProductBulkEdit::where('store_id', $currentStoreId)->findOrFail($id);
 
-        if ($edit->reverted_at) {
+        if (!in_array($edit->status, [ProductBulkEdit::STATUS_APPLIED, ProductBulkEdit::STATUS_SCHEDULED], true)) {
             return redirect()->back()->with('error', __('Cette modification a déjà été annulée.'));
         }
 
         $result = $bulkEdits->revert($edit);
 
-        $message = __(':count produit(s) restauré(s).', ['count' => $result['restored']]);
-        if ($result['conflicts'] > 0) {
-            $message .= ' ' . __(':count produit(s) modifié(s) entre-temps : ces valeurs n\'ont pas été écrasées.', ['count' => $result['conflicts']]);
-        }
-        if ($result['missing'] > 0) {
-            $message .= ' ' . __(':count produit(s) supprimé(s) depuis.', ['count' => $result['missing']]);
+        return redirect()->back()->with('success', ProductBulkEditService::revertMessage($result));
+    }
+
+    /**
+     * Set or clear the automatic end (restore date) of a bulk edit.
+     */
+    public function scheduleBulkEditEnd(Request $request, $id)
+    {
+        $user = Auth::user();
+        $currentStoreId = getCurrentStoreId($user);
+
+        $edit = ProductBulkEdit::where('store_id', $currentStoreId)->findOrFail($id);
+        $data = $request->validate(['ends_at' => 'nullable|date']);
+
+        $error = ProductBulkEditService::setEnd($edit, $data['ends_at'] ?? null);
+        if ($error) {
+            return redirect()->back()->with('error', $error);
         }
 
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('success', $edit->ends_at
+            ? __('Retour automatique programmé le :date.', ['date' => $edit->ends_at->format('d/m/Y H:i')])
+            : __('Fin automatique supprimée.'));
+
     }
 
     /**

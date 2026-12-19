@@ -35,6 +35,21 @@ class AppServiceProvider extends ServiceProvider
         // Register the ProductObserver (invalidates the product listing cache)
         Product::observe(ProductObserver::class);
 
+        // Scheduled promos must start and end on time even when the server's
+        // cron (schedule:run) is not set up: after a web response, at most
+        // once a minute, apply/restore the bulk product edits that are due.
+        if (!$this->app->runningInConsole()) {
+            $this->app->terminating(function () {
+                try {
+                    if (\Illuminate\Support\Facades\Cache::add('product_bulk_edits:due_check', 1, 60)) {
+                        app(\App\Services\ProductBulkEditService::class)->processDue();
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
+
         // Settings are memoized per request (see settingsRows()); drop the copies as soon as one is written.
         $forgetSettings = fn () => app(\App\Support\RequestCache::class)->forgetPrefix('settings:');
         \App\Models\Setting::saved($forgetSettings);

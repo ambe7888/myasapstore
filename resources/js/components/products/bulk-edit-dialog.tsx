@@ -67,6 +67,8 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
   const [taxMode, setTaxMode] = useState('none');
   const [taxValue, setTaxValue] = useState('none');
   const [statusMode, setStatusMode] = useState('none');
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
@@ -79,6 +81,7 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
     setStockMode('none'); setStockValue('');
     setTaxMode('none'); setTaxValue('none');
     setStatusMode('none');
+    setStartsAt(''); setEndsAt('');
   }, [open]);
 
   const changes: Record<string, unknown> = {};
@@ -94,6 +97,9 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
   if (statusMode !== 'none') changes.is_active = { mode: 'set', value: statusMode === 'active' };
 
   const hasChanges = Object.keys(changes).length > 0;
+  // datetime-local is the seller's local time: send it as an absolute ISO date.
+  const iso = (v: string) => (v ? new Date(v).toISOString() : null);
+  const scheduled = startsAt !== '' && new Date(startsAt) > new Date();
 
   const submit = () => {
     if (!hasChanges) return;
@@ -103,6 +109,8 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
       ...selection,
       label: label || null,
       changes,
+      starts_at: iso(startsAt),
+      ends_at: iso(endsAt),
     } as any, {
       preserveScroll: true,
       onSuccess: () => {
@@ -133,6 +141,23 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
             <Label className="text-sm font-semibold">{t('Nom de la modification (facultatif)')}</Label>
             <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('Ex. : Promo Noël')} maxLength={120} />
             <p className="text-xs text-muted-foreground">{t("Pour retrouver facilement cette modification dans l'historique.")}</p>
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+            <Label className="text-sm font-semibold">{t('Programmation (facultatif)')}</Label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t('Début (vide = maintenant)')}</span>
+                <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t('Fin : retour automatique aux anciennes valeurs')}</span>
+                <Input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              </div>
+            </div>
+            {scheduled && (
+              <p className="text-xs text-muted-foreground">{t('Les produits sélectionnés maintenant seront modifiés à la date de début.')}</p>
+            )}
           </div>
 
           <ModeRow
@@ -258,7 +283,7 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={processing}>{t('Cancel')}</Button>
           <Button onClick={submit} disabled={!hasChanges || processing}>
-            {processing ? t('Modification...') : t('Appliquer à {{count}} produit(s)', { count })}
+            {processing ? t('Modification...') : scheduled ? t('Programmer pour {{count}} produit(s)', { count }) : t('Appliquer à {{count}} produit(s)', { count })}
           </Button>
         </DialogFooter>
       </DialogContent>

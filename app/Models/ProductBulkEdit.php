@@ -14,13 +14,27 @@ class ProductBulkEdit extends Model
         'label',
         'changes',
         'product_count',
+        'status',
+        'starts_at',
+        'ends_at',
+        'product_ids',
         'reverted_at',
     ];
+
+    protected $hidden = ['product_ids'];
+
+    public const STATUS_SCHEDULED = 'scheduled';
+    public const STATUS_APPLIED = 'applied';
+    public const STATUS_REVERTED = 'reverted';
+    public const STATUS_CANCELLED = 'cancelled';
 
     protected $casts = [
         'changes' => 'array',
         'product_count' => 'integer',
         'reverted_at' => 'datetime',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
+        'product_ids' => 'array',
     ];
 
     public function items(): HasMany

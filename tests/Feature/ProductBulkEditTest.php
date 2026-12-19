@@ -194,4 +194,90 @@ class ProductBulkEditTest extends TestCase
         $this->actingAs($user)->post('/products/bulk', ['action' => 'edit', 'ids' => [$in[1]->id], 'changes' => ['sale_price' => ['mode' => 'percent_off', 'value' => 100]]])
             ->assertSessionHas('error');
     }
+
+    public function test_scheduled_promo_starts_and_ends_by_itself(): void
+    {
+        $a = $this->product(['price' => 10000]);
+
+        $this->travelTo(now()->startOfMinute());
+        $result = $this->service()->apply(
+            Product::query(),
+            ['sale_price' => ['mode' => 'percent_off', 'value' => 30]],
+            $this->store->id, $this->user, 'Black Friday',
+            now()->addDay(), now()->addDays(3)
+        );
+
+        $this->assertTrue($result['scheduled']);
+        $edit = $result['bulk_edit'];
+        $this->assertSame(ProductBulkEdit::STATUS_SCHEDULED, $edit->status);
+        $this->assertNull($a->fresh()->sale_price);
+
+        $this->service()->processDue();
+        $this->assertNull($a->fresh()->sale_price, 'not started yet');
+
+        $this->travel(25)->hours();
+        $this->artisan('products:process-scheduled-edits')->assertSuccessful();
+        $this->assertEquals(7000, $a->fresh()->sale_price);
+        $this->assertSame(ProductBulkEdit::STATUS_APPLIED, $edit->fresh()->status);
+        $this->assertSame(1, $edit->fresh()->items()->count());
+
+        $this->travel(3)->days();
+        $this->service()->processDue();
+        $this->assertNull($a->fresh()->sale_price);
+        $this->assertSame(ProductBulkEdit::STATUS_REVERTED, $edit->fresh()->status);
+    }
+
+    public function test_cancel_a_scheduled_edit_and_set_end_later(): void
+    {
+        $a = $this->product(['price' => 10000]);
+
+        $scheduled = $this->service()->apply(Product::query(), ['sale_price' => ['mode' => 'set', 'value' => 5000]],
+            $this->store->id, $this->user, null, now()->addHour())['bulk_edit'];
+        $revert = $this->service()->revert($scheduled);
+        $this->assertTrue($revert['cancelled']);
+        $this->travel(2)->hours();
+        $this->service()->processDue();
+        $this->assertNull($a->fresh()->sale_price);
+        $this->assertSame(ProductBulkEdit::STATUS_CANCELLED, $scheduled->fresh()->status);
+
+        // applied now, end added afterwards from the history
+        $edit = $this->service()->apply(Product::query(), ['sale_price' => ['mode' => 'set', 'value' => 6000]], $this->store->id, $this->user)['bulk_edit'];
+        $this->assertNotNull(ProductBulkEditService::setEnd($edit, now()->subMinute()->toIso8601String()), 'past end refused');
+        $this->assertNull(ProductBulkEditService::setEnd($edit, now()->addDay()->toIso8601String()));
+        $this->travel(2)->days();
+        $this->service()->processDue();
+        $this->assertNull($a->fresh()->sale_price);
+    }
+
+    public function test_mobile_bulk_select_all_with_filters_and_history(): void
+    {
+        $this->withoutMiddleware();
+        $user = User::factory()->create(['type' => 'company']);
+        $store = Store::create(['name' => 'M', 'slug' => 'm-shop', 'user_id' => $user->id]);
+        $cat = Category::create(['name' => 'Robes', 'slug' => 'robes', 'store_id' => $store->id]);
+        $in = Product::create(['name' => 'Robe rouge', 'price' => 20000, 'store_id' => $store->id, 'category_id' => $cat->id]);
+        $out = Product::create(['name' => 'Jupe', 'price' => 20000, 'store_id' => $store->id, 'category_id' => $cat->id]);
+        $headers = ['X-Store-Id' => $store->id, 'Accept' => 'application/json'];
+
+        $this->actingAs($user)->postJson('/api/mobile/products/bulk', [
+            'action' => 'edit', 'select_all' => true, 'search' => 'Robe', 'filter_category_id' => $cat->id,
+            'changes' => ['sale_price' => ['mode' => 'set', 'value' => 15000]],
+            'ends_at' => now()->addDays(2)->toIso8601String(),
+        ], $headers)->assertOk()->assertJsonPath('ok', true);
+
+        $this->assertEquals(15000, $in->fresh()->sale_price);
+        $this->assertNull($out->fresh()->sale_price);
+
+        $list = $this->actingAs($user)->getJson('/api/mobile/products/bulk-edits', $headers)->assertOk();
+        $id = $list->json('data.0.id');
+        $this->assertNotNull($list->json('data.0.ends_at'));
+
+        $this->actingAs($user)->postJson("/api/mobile/products/bulk-edits/{$id}/revert", [], $headers)->assertOk();
+        $this->assertNull($in->fresh()->sale_price);
+
+        $this->actingAs($user)->postJson('/api/mobile/products/bulk', [
+            'action' => 'edit', 'ids' => [$in->id], 'changes' => ['price' => ['mode' => 'set', 'value' => 1]],
+            'ends_at' => now()->subDay()->toIso8601String(),
+        ], $headers)->assertStatus(422);
+    }
 }

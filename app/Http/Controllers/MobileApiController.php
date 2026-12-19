@@ -101,6 +101,99 @@ class MobileApiController extends Controller
         return response()->json($product->fresh());
     }
 
+    // ─── Bulk edits (same engine as the website: history + restore + schedule) ───
+
+    /**
+     * Bulk action on the ids sent, or with select_all on every product matching
+     * the list's filters (search, filter_category_id, filter).
+     */
+    public function bulkProducts(Request $request, \App\Services\ProductBulkEditService $bulkEdits)
+    {
+        $store = $this->store();
+        $user = Auth::user();
+
+        $data = $request->validate(\App\Services\ProductBulkEditService::rules() + [
+            'search' => 'nullable|string',
+            'filter' => 'nullable|string|in:all,out,hidden',
+            'filter_category_id' => 'nullable|integer',
+        ]);
+        if ($error = \App\Services\ProductBulkEditService::extraError($data)) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        $query = Product::where('store_id', $store->id);
+        if ($request->boolean('select_all')) {
+            $this->filterProducts($query, [
+                'search' => $data['search'] ?? null,
+                'category_id' => $data['filter_category_id'] ?? null,
+                'filter' => $data['filter'] ?? null,
+            ]);
+        } else {
+            $query->whereIn('id', $data['ids'] ?? []);
+        }
+
+        $count = (clone $query)->count();
+        if ($count === 0) {
+            return response()->json(['message' => 'Aucun produit sélectionné.'], 422);
+        }
+
+        if ($data['action'] === 'delete') {
+            (clone $query)->get()->each->delete();
+            return response()->json(['ok' => true, 'message' => "$count produit(s) supprimé(s)."]);
+        }
+
+        if ($data['action'] === 'move_category' && !$this->categoryIdFor($store, $data['category_id'])) {
+            return response()->json(['message' => 'Catégorie invalide.'], 422);
+        }
+
+        [$startsAt, $endsAt] = \App\Services\ProductBulkEditService::dates($data);
+        $result = $bulkEdits->apply($query, \App\Services\ProductBulkEditService::changesFor($data), $store->id, $user, $data['label'] ?? null, $startsAt, $endsAt);
+
+        return response()->json([
+            'ok' => true,
+            'message' => \App\Services\ProductBulkEditService::resultMessage($result),
+            'bulk_edit' => $result['bulk_edit'] ? \App\Services\ProductBulkEditService::present($result['bulk_edit']) : null,
+        ]);
+    }
+
+    public function bulkEdits()
+    {
+        $store = $this->store();
+        $page = \App\Models\ProductBulkEdit::with('user:id,name')->where('store_id', $store->id)->latest()->paginate(20);
+
+        return response()->json([
+            'data' => collect($page->items())->map(fn ($e) => \App\Services\ProductBulkEditService::present($e))->all(),
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'categories' => \App\Models\Category::where('store_id', $store->id)->pluck('name', 'id'),
+            'taxes' => \App\Models\Tax::where('store_id', $store->id)->pluck('name', 'id'),
+        ]);
+    }
+
+    public function revertBulkEdit($id, \App\Services\ProductBulkEditService $bulkEdits)
+    {
+        $edit = \App\Models\ProductBulkEdit::where('store_id', $this->store()->id)->findOrFail($id);
+        if (!in_array($edit->status, [\App\Models\ProductBulkEdit::STATUS_APPLIED, \App\Models\ProductBulkEdit::STATUS_SCHEDULED], true)) {
+            return response()->json(['message' => 'Cette modification a déjà été annulée.'], 422);
+        }
+
+        $result = $bulkEdits->revert($edit);
+
+        return response()->json(['ok' => true, 'message' => \App\Services\ProductBulkEditService::revertMessage($result)]);
+    }
+
+    public function bulkEditEnd(Request $request, $id)
+    {
+        $edit = \App\Models\ProductBulkEdit::where('store_id', $this->store()->id)->findOrFail($id);
+        $data = $request->validate(['ends_at' => 'nullable|date']);
+
+        if ($error = \App\Services\ProductBulkEditService::setEnd($edit, $data['ends_at'] ?? null)) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        return response()->json(['ok' => true, 'bulk_edit' => \App\Services\ProductBulkEditService::present($edit->fresh('user'))]);
+    }
+
     public function deleteProduct($id)
     {
         Product::where('store_id', $this->store()->id)->findOrFail($id)->delete();
@@ -554,20 +647,27 @@ class MobileApiController extends Controller
         return response()->json($this->orderPayload($order->load('items.product:id,cover_image'), true));
     }
 
-    public function products(Request $request)
+    /** The products list's filters (search, category, out of stock, hidden), shared with "select all" of bulk edits. */
+    private function filterProducts($query, array $f)
     {
-        $query = Product::where('store_id', $this->store()->id);
-        if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+        if (!empty($f['search'])) {
+            $query->where('name', 'like', '%' . $f['search'] . '%');
         }
-        if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->category_id);
+        if (!empty($f['category_id'])) {
+            $query->where('category_id', (int) $f['category_id']);
         }
-        if ($request->filter === 'out') {
+        if (($f['filter'] ?? null) === 'out') {
             $query->where('stock', 0);
-        } elseif ($request->filter === 'hidden') {
+        } elseif (($f['filter'] ?? null) === 'hidden') {
             $query->where('is_active', false);
         }
+
+        return $query;
+    }
+
+    public function products(Request $request)
+    {
+        $query = $this->filterProducts(Product::where('store_id', $this->store()->id), $request->only(['search', 'category_id', 'filter']));
 
         return response()->json(
             $query->orderByDesc('created_at')->paginate(20, ['id', 'name', 'price', 'sale_price', 'stock', 'cover_image', 'is_active', 'category_id'])

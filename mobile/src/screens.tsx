@@ -535,6 +535,29 @@ export function ProductsScreen({ navigation }: any) {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  // Bulk selection: ticked ids, or every product matching the filters (allMatching)
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [allMatching, setAllMatching] = useState(false);
+
+  const clearSelection = () => { setSelecting(false); setSelected([]); setAllMatching(false); };
+  useEffect(() => { setSelected([]); setAllMatching(false); }, [applied, cat, filter]);
+
+  const selectedCount = allMatching ? total : selected.length;
+  const selection = allMatching
+    ? { select_all: true, search: applied || null, filter, filter_category_id: cat }
+    : { ids: selected };
+  const toggle = (id: number) => {
+    if (allMatching) { setAllMatching(false); setSelected(products.map(p => p.id).filter(i => i !== id)); return; }
+    setSelected(prev => (prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]));
+  };
+  const openBulkEdit = () => navigation.navigate('BulkEdit', { selection, count: selectedCount });
+  const bulkDelete = () =>
+    Alert.alert(`Supprimer ${selectedCount} produit(s) ?`, 'Cette action est définitive.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: () => api('/products/bulk', { method: 'POST', body: { action: 'delete', ...selection } })
+        .then((r: any) => { ToastAndroid.show(r.message, ToastAndroid.LONG); clearSelection(); reload(); }).catch(fail) },
+    ]);
 
   useEffect(() => { SecureStore.getItemAsync('products_view').then(v => v === 'list' && setView('list')).catch(() => {}); }, []);
 
@@ -586,6 +609,10 @@ export function ProductsScreen({ navigation }: any) {
       <Hero title="Produits" subtitle={`${total} produit(s)`}
         right={
           <View style={{ flexDirection: 'row', gap: 6 }}>
+            <Pressable onPress={() => navigation.navigate('BulkEdits')} style={s.viewBtn}><Ico n="time-outline" size={20} color="#fff" /></Pressable>
+            <Pressable onPress={() => (selecting ? clearSelection() : setSelecting(true))} style={[s.viewBtn, selecting && { backgroundColor: '#fff' }]}>
+              <Ico n="checkbox-outline" size={20} color={selecting ? GREEN : '#fff'} />
+            </Pressable>
             {(['grid', 'list'] as const).map(v => (
               <Pressable key={v} onPress={() => changeView(v)} style={[s.viewBtn, view === v && { backgroundColor: '#fff' }]}>
                 <Ico n={v === 'grid' ? 'grid-outline' : 'list-outline'} size={20} color={view === v ? GREEN : '#fff'} />
@@ -621,10 +648,12 @@ export function ProductsScreen({ navigation }: any) {
         renderItem={({ item }) => {
           const out = item.stock === 0;
           const catName = cats.find(c => c.id === item.category_id)?.name;
+          const isSel = selecting && (allMatching || selected.includes(item.id));
           if (view === 'list') {
             return (
-              <View style={[s.card, { marginBottom: 0, opacity: item.is_active ? 1 : 0.6 }]}>
-                <Pressable style={s.rowGap} onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
+              <View style={[s.card, { marginBottom: 0, opacity: item.is_active ? 1 : 0.6 }, isSel && s.selCard]}>
+                <Pressable style={s.rowGap} onPress={() => (selecting ? toggle(item.id) : navigation.navigate('ProductForm', { id: item.id }))}>
+                  {selecting && <Ico n={isSel ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={isSel ? ACCENT : '#94a3b8'} />}
                   <Thumb item={item} style={s.listImg} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.bold} numberOfLines={2}>{item.name}</Text>
@@ -635,14 +664,15 @@ export function ProductsScreen({ navigation }: any) {
                     <Text style={[s.muted, out && { color: '#ef4444', fontWeight: '700' }]}>{out ? 'Rupture de stock' : `Stock : ${item.stock}`}{catName ? ` · ${catName}` : ''}{!item.is_active ? ' · Masqué' : ''}</Text>
                   </View>
                 </Pressable>
-                <View style={{ borderTopWidth: 1, borderTopColor: '#eef2f0', marginTop: 8 }}><Actions item={item} /></View>
+                {!selecting && <View style={{ borderTopWidth: 1, borderTopColor: '#eef2f0', marginTop: 8 }}><Actions item={item} /></View>}
               </View>
             );
           }
           return (
-            <View style={[s.pcard, !item.is_active && { opacity: 0.6 }]}>
-              <Pressable onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
+            <View style={[s.pcard, !item.is_active && { opacity: 0.6 }, isSel && s.selCard]}>
+              <Pressable onPress={() => (selecting ? toggle(item.id) : navigation.navigate('ProductForm', { id: item.id }))}>
                 <Thumb item={item} style={s.pimg} />
+                {selecting && <View style={s.selMark}><Ico n={isSel ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={isSel ? ACCENT : '#fff'} /></View>}
                 {out && <View style={[s.ribbon, { backgroundColor: '#ef4444' }]}><Text style={s.ribbonText}>RUPTURE</Text></View>}
                 {!item.is_active && <View style={[s.ribbon, { backgroundColor: '#64748b' }]}><Text style={s.ribbonText}>MASQUÉ</Text></View>}
                 <View style={{ padding: 10 }}>
@@ -652,14 +682,36 @@ export function ProductsScreen({ navigation }: any) {
                   <Text style={s.muted}>Stock : {item.stock}</Text>
                 </View>
               </Pressable>
-              <Actions item={item} />
+              {!selecting && <Actions item={item} />}
             </View>
           );
         }}
       />
-      <Pressable style={s.fab} onPress={() => navigation.navigate('ProductForm', {})}>
-        <LinearGradient colors={[ACCENT, MID]} style={s.fabInner}><Ico n="add" size={32} color="#fff" /></LinearGradient>
-      </Pressable>
+      {selecting ? (
+        <View style={s.selBar}>
+          <View style={s.row}>
+            <Text style={[s.bold, { color: '#fff' }]}>
+              {allMatching ? `Les ${total} produits${cat ? ' de la catégorie' : ''} sont sélectionnés` : `${selected.length} sélectionné(s)`}
+            </Text>
+            <Pressable onPress={clearSelection} hitSlop={8}><Ico n="close" size={22} color="#fff" /></Pressable>
+          </View>
+          <View style={[s.rowGap, { marginTop: 10, gap: 8 }]}>
+            <Pressable style={s.selBtn} onPress={() => { if (allMatching) { setAllMatching(false); setSelected([]); } else setAllMatching(true); }}>
+              <Text style={s.selBtnText}>{allMatching ? 'Aucun' : `Tout (${total})`}</Text>
+            </Pressable>
+            <Pressable style={[s.selBtn, { backgroundColor: ACCENT, flex: 1 }, selectedCount === 0 && { opacity: 0.5 }]} disabled={selectedCount === 0} onPress={openBulkEdit}>
+              <Text style={[s.selBtnText, { color: '#fff' }]}>Modifier (prix, promo…)</Text>
+            </Pressable>
+            <Pressable style={[s.selBtn, { backgroundColor: '#ef4444' }, selectedCount === 0 && { opacity: 0.5 }]} disabled={selectedCount === 0} onPress={bulkDelete}>
+              <Ico n="trash-outline" size={18} color="#fff" />
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable style={s.fab} onPress={() => navigation.navigate('ProductForm', {})}>
+          <LinearGradient colors={[ACCENT, MID]} style={s.fabInner}><Ico n="add" size={32} color="#fff" /></LinearGradient>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -761,6 +813,289 @@ export function ProductFormScreen({ route, navigation }: any) {
       <PrimaryButton label={saving ? 'Enregistrement…' : 'Enregistrer'} disabled={saving} onPress={save} />
       {id ? <PrimaryButton label="Partager ce produit" color={INK} onPress={shareProduct} /> : null}
     </ScrollView>
+  );
+}
+
+// ─── Bulk edits: several products at once, with history, restore and schedule ─
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmtDate = (d?: string | Date | null) => {
+  if (!d) return '';
+  const x = new Date(d);
+  return `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()} ${pad(x.getHours())}:${pad(x.getMinutes())}`;
+};
+/** "25/12/2026 18:00" (or without the time: midnight) → Date, in the phone's time. */
+const parseDate = (t: string): Date | null => {
+  const m = t.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:hH](\d{2}))?$/);
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0));
+  return isNaN(d.getTime()) ? null : d;
+};
+const END_PRESETS = [['', 'Pas de fin'], ['tonight', 'Ce soir 23:59'], ['3', '3 jours'], ['7', '7 jours'], ['30', '30 jours'], ['custom', 'Date précise']];
+const endFromPreset = (preset: string, custom: string): Date | null | 'invalid' => {
+  if (!preset) return null;
+  if (preset === 'custom') return parseDate(custom) || 'invalid';
+  const d = new Date();
+  if (preset === 'tonight') { d.setHours(23, 59, 0, 0); return d; }
+  d.setDate(d.getDate() + Number(preset));
+  return d;
+};
+
+export function BulkEditScreen({ route, navigation }: any) {
+  const { selection, count } = route.params || {};
+  const [cats, setCats] = useState<any[]>([]);
+  const [label, setLabel] = useState('');
+  const [saleMode, setSaleMode] = useState('none');
+  const [saleValue, setSaleValue] = useState('');
+  const [priceMode, setPriceMode] = useState('none');
+  const [priceValue, setPriceValue] = useState('');
+  const [catMode, setCatMode] = useState('none');
+  const [catIds, setCatIds] = useState<number[]>([]);
+  const [descMode, setDescMode] = useState('none');
+  const [descValue, setDescValue] = useState('');
+  const [stockMode, setStockMode] = useState('none');
+  const [stockValue, setStockValue] = useState('');
+  const [statusMode, setStatusMode] = useState('none');
+  const [startMode, setStartMode] = useState('now');
+  const [startText, setStartText] = useState('');
+  const [endPreset, setEndPreset] = useState('');
+  const [endText, setEndText] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    navigation.setOptions({ title: `Modifier ${count} produit(s)` });
+    api('/categories').then(setCats).catch(fail);
+  }, []);
+
+  const submit = async () => {
+    const changes: Record<string, unknown> = {};
+    if (saleMode === 'remove') changes.sale_price = { mode: 'remove' };
+    else if (saleMode !== 'none' && saleValue !== '') changes.sale_price = { mode: saleMode, value: saleValue };
+    if (priceMode !== 'none' && priceValue !== '') changes.price = { mode: priceMode, value: priceValue };
+    if (catMode !== 'none' && catIds.length) changes.categories = { mode: catMode, ids: catIds };
+    if (descMode !== 'none' && (descMode === 'replace' || descValue.trim() !== '')) changes.description = { mode: descMode, value: textToHtml(descValue) };
+    if (stockMode !== 'none' && stockValue !== '') changes.stock = { mode: stockMode, value: stockValue };
+    if (statusMode !== 'none') changes.is_active = { mode: 'set', value: statusMode === 'active' };
+    if (!Object.keys(changes).length) return Alert.alert('Rien à modifier', 'Choisissez au moins un champ à modifier.');
+
+    let startsAt: Date | null = null;
+    if (startMode === 'later') {
+      startsAt = parseDate(startText);
+      if (!startsAt) return Alert.alert('Date de début', 'Écrivez la date au format JJ/MM/AAAA HH:MM, par exemple 24/12/2026 08:00.');
+    }
+    const end = endFromPreset(endPreset, endText);
+    if (end === 'invalid') return Alert.alert('Date de fin', 'Écrivez la date au format JJ/MM/AAAA HH:MM, par exemple 31/12/2026 23:59.');
+
+    setSaving(true);
+    try {
+      const r = await api('/products/bulk', {
+        method: 'POST',
+        body: { action: 'edit', ...selection, label: label || null, changes, starts_at: startsAt?.toISOString() ?? null, ends_at: end ? end.toISOString() : null },
+      });
+      Alert.alert('C’est fait', r.message);
+      navigation.goBack();
+    } catch (e) { fail(e); } finally { setSaving(false); }
+  };
+
+  const ValueField = ({ mode, value, onChange, placeholder }: { mode: string; value: string; onChange: (v: string) => void; placeholder: string }) =>
+    mode === 'none' || mode === 'remove' ? null : (
+      <TextInput style={[s.input, { marginTop: 8 }]} keyboardType="numeric" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#94a3b8" />
+    );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <View style={s.card}>
+        <Text style={s.muted}>Seuls les champs choisis sont modifiés. Les anciennes valeurs sont gardées : vous pourrez tout restaurer depuis l’historique.</Text>
+        <Field label="Nom de la modification (facultatif)" value={label} onChangeText={setLabel} placeholder="Ex. : Promo Noël" />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Prix promo</Text>
+        <Chips label="" value={saleMode} onChange={setSaleMode}
+          options={[['none', 'Ne pas modifier'], ['set', 'Même prix promo'], ['percent_off', '% de réduction'], ['remove', 'Retirer (fin de promo)']]} />
+        {ValueField({ mode: saleMode, value: saleValue, onChange: setSaleValue, placeholder: saleMode === 'percent_off' ? 'Ex. : 20 (pour -20 %)' : 'Nouveau prix promo' })}
+        {saleMode !== 'none' && <Text style={[s.muted, { marginTop: 6 }]}>{saleMode === 'remove' ? 'Les produits reviennent à leur prix normal.' : 'Le prix normal ne change pas et reste affiché barré.'}</Text>}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Prix normal</Text>
+        <Chips label="" value={priceMode} onChange={setPriceMode}
+          options={[['none', 'Ne pas modifier'], ['set', 'Même prix'], ['increase_percent', '+ %'], ['decrease_percent', '- %'], ['increase_amount', '+ montant'], ['decrease_amount', '- montant']]} />
+        {ValueField({ mode: priceMode, value: priceValue, onChange: setPriceValue, placeholder: priceMode.endsWith('percent') ? 'Pourcentage' : 'Montant' })}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Catégories</Text>
+        <Chips label="" value={catMode} onChange={setCatMode} options={[['none', 'Ne pas modifier'], ['replace', 'Remplacer par'], ['add', 'Ajouter'], ['remove', 'Retirer']]} />
+        {catMode !== 'none' && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {cats.map(c => {
+              const on = catIds.includes(c.id);
+              return (
+                <Pressable key={c.id} style={[s.chip, on && { backgroundColor: ACCENT }]} onPress={() => setCatIds(on ? catIds.filter(i => i !== c.id) : [...catIds, c.id])}>
+                  <Text style={[s.chipText, on && { color: '#fff' }]}>{c.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Description</Text>
+        <Chips label="" value={descMode} onChange={setDescMode} options={[['none', 'Ne pas modifier'], ['replace', 'Remplacer'], ['prepend', 'Ajouter au début'], ['append', 'Ajouter à la fin']]} />
+        {descMode !== 'none' && (
+          <TextInput style={[s.input, { minHeight: 90, textAlignVertical: 'top', marginTop: 8 }]} multiline value={descValue} onChangeText={setDescValue} placeholder="Texte…" placeholderTextColor="#94a3b8" />
+        )}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Stock</Text>
+        <Chips label="" value={stockMode} onChange={setStockMode} options={[['none', 'Ne pas modifier'], ['set', 'Mettre à'], ['increase', 'Ajouter'], ['decrease', 'Retirer']]} />
+        {ValueField({ mode: stockMode, value: stockValue, onChange: setStockValue, placeholder: 'Quantité' })}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Visibilité</Text>
+        <Chips label="" value={statusMode} onChange={setStatusMode} options={[['none', 'Ne pas modifier'], ['active', 'Visible'], ['inactive', 'Masqué']]} />
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.section}>Programmation</Text>
+        <Chips label="Début" value={startMode} onChange={setStartMode} options={[['now', 'Maintenant'], ['later', 'Plus tard']]} />
+        {startMode === 'later' && (
+          <TextInput style={[s.input, { marginTop: 8 }]} value={startText} onChangeText={setStartText} placeholder="JJ/MM/AAAA HH:MM" placeholderTextColor="#94a3b8" />
+        )}
+        <Chips label="Fin : retour automatique aux anciennes valeurs" value={endPreset} onChange={setEndPreset} options={END_PRESETS} />
+        {endPreset === 'custom' && (
+          <TextInput style={[s.input, { marginTop: 8 }]} value={endText} onChangeText={setEndText} placeholder="JJ/MM/AAAA HH:MM" placeholderTextColor="#94a3b8" />
+        )}
+        {endPreset !== '' && endPreset !== 'custom' && (() => { const d = endFromPreset(endPreset, ''); return d && d !== 'invalid' ? <Text style={[s.muted, { marginTop: 6 }]}>Fin le {fmtDate(d)}</Text> : null; })()}
+      </View>
+
+      <PrimaryButton label={saving ? 'Enregistrement…' : startMode === 'later' ? `Programmer pour ${count} produit(s)` : `Appliquer à ${count} produit(s)`} disabled={saving} onPress={submit} />
+    </ScrollView>
+  );
+}
+
+const EDIT_STATUS: Record<string, { label: string; color: string }> = {
+  applied: { label: 'Appliquée', color: '#10b981' },
+  scheduled: { label: 'Programmée', color: '#3b82f6' },
+  reverted: { label: 'Restaurée', color: '#64748b' },
+  cancelled: { label: 'Annulée', color: '#94a3b8' },
+};
+
+export function BulkEditsScreen() {
+  const [edits, setEdits] = useState<any[]>([]);
+  const [names, setNames] = useState<{ categories: Record<string, string>; taxes: Record<string, string> }>({ categories: {}, taxes: {} });
+  const [loading, setLoading] = useState(true);
+  const [endFor, setEndFor] = useState<any | null>(null);
+  const [endPreset, setEndPreset] = useState('7');
+  const [endText, setEndText] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await api('/products/bulk-edits');
+      setEdits(r.data);
+      setNames({ categories: r.categories || {}, taxes: r.taxes || {} });
+    } catch (e) { fail(e); } finally { setLoading(false); }
+  }, []);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const describe = (c: any): string[] => {
+    const out: string[] = [];
+    if (c.sale_price) out.push(c.sale_price.mode === 'remove' ? 'Prix promo retiré' : c.sale_price.mode === 'set' ? `Prix promo : ${money(c.sale_price.value)}` : `Prix promo : -${c.sale_price.value} %`);
+    if (c.price) {
+      const v = c.price.value;
+      out.push({ set: `Prix : ${money(v)}`, increase_percent: `Prix : +${v} %`, decrease_percent: `Prix : -${v} %`, increase_amount: `Prix : +${money(v)}`, decrease_amount: `Prix : -${money(v)}` }[c.price.mode as string] || 'Prix modifié');
+    }
+    if (c.categories) {
+      const list = (c.categories.ids || []).map((id: number) => names.categories[id] || `#${id}`).join(', ');
+      out.push({ replace: 'Catégories : ', add: 'Catégories ajoutées : ', remove: 'Catégories retirées : ' }[c.categories.mode as string] + list);
+    }
+    if (c.description) out.push('Description modifiée');
+    if (c.stock) out.push({ set: `Stock : ${c.stock.value}`, increase: `Stock +${c.stock.value}`, decrease: `Stock -${c.stock.value}` }[c.stock.mode as string] || 'Stock modifié');
+    if (c.tax_id) out.push(c.tax_id.value ? `Taxe : ${names.taxes[c.tax_id.value] || c.tax_id.value}` : 'Taxe retirée');
+    if (c.is_active) out.push(c.is_active.value ? 'Produits visibles' : 'Produits masqués');
+    return out;
+  };
+
+  const revert = (e: any) => {
+    const scheduled = e.status === 'scheduled';
+    Alert.alert(scheduled ? 'Annuler la programmation ?' : 'Restaurer les produits ?',
+      scheduled ? 'Les produits ne seront pas modifiés.' : `Les ${e.product_count} produit(s) reprennent les valeurs d’avant cette modification. Un produit modifié à la main entre-temps n’est pas écrasé.`,
+      [
+        { text: 'Non', style: 'cancel' },
+        { text: scheduled ? 'Annuler la programmation' : 'Restaurer', onPress: () => api(`/products/bulk-edits/${e.id}/revert`, { method: 'POST' })
+          .then((r: any) => { Alert.alert('C’est fait', r.message); load(); }).catch(fail) },
+      ]);
+  };
+
+  const saveEnd = async (clear: boolean) => {
+    const end = clear ? null : endFromPreset(endPreset, endText);
+    if (end === 'invalid') return Alert.alert('Date de fin', 'Écrivez la date au format JJ/MM/AAAA HH:MM.');
+    try {
+      await api(`/products/bulk-edits/${endFor.id}/end`, { method: 'POST', body: { ends_at: end ? end.toISOString() : null } });
+      setEndFor(null);
+      load();
+    } catch (e) { fail(e); }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <FlatList
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        data={edits}
+        keyExtractor={e => String(e.id)}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+        ListHeaderComponent={<Text style={[s.muted, { marginBottom: 12 }]}>« Restaurer » remet les produits comme avant la modification (par exemple à la fin d’une promo).</Text>}
+        ListEmptyComponent={!loading ? <Empty icon="time-outline" text="Aucune modification groupée pour le moment." /> : null}
+        renderItem={({ item: e }) => {
+          const st = EDIT_STATUS[e.status] || EDIT_STATUS.applied;
+          const active = e.status === 'applied' || e.status === 'scheduled';
+          return (
+            <View style={s.card}>
+              <View style={s.row}>
+                <Text style={[s.bold, { flex: 1 }]} numberOfLines={2}>{e.label || 'Modification groupée'}</Text>
+                <View style={{ backgroundColor: st.color, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{st.label}</Text></View>
+              </View>
+              <Text style={s.muted}>{e.product_count} produit(s) · {fmtDate(e.created_at)}</Text>
+              {describe(e.changes).map((l, i) => <Text key={i} style={{ color: INK, fontSize: 13 }}>• {l}</Text>)}
+              {e.status === 'scheduled' && <Text style={[s.muted, { color: '#2563eb' }]}>Début le {fmtDate(e.starts_at)}</Text>}
+              {e.ends_at && active && <Text style={[s.muted, { color: '#d97706' }]}>Fin automatique le {fmtDate(e.ends_at)}</Text>}
+              {e.status === 'reverted' && <Text style={s.muted}>Restaurée le {fmtDate(e.reverted_at)}</Text>}
+              {active && (
+                <View style={[s.rowGap, { marginTop: 8, gap: 8 }]}>
+                  <Pressable style={s.chip} onPress={() => { setEndFor(e); setEndPreset(e.ends_at ? 'custom' : '7'); setEndText(e.ends_at ? fmtDate(e.ends_at) : ''); }}>
+                    <View style={s.btnIn}><Ico n="calendar-outline" size={16} color="#334155" /><Text style={s.chipText}>{e.ends_at ? 'Changer la fin' : 'Programmer la fin'}</Text></View>
+                  </Pressable>
+                  <Pressable style={[s.chip, { backgroundColor: GREEN }]} onPress={() => revert(e)}>
+                    <View style={s.btnIn}><Ico n="arrow-undo-outline" size={16} color="#fff" /><Text style={[s.chipText, { color: '#fff' }]}>{e.status === 'scheduled' ? 'Annuler' : 'Restaurer'}</Text></View>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          );
+        }}
+      />
+      <Modal visible={!!endFor} transparent animationType="fade" onRequestClose={() => setEndFor(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 }}>
+          <View style={s.card}>
+            <Text style={s.section}>Fin automatique</Text>
+            <Text style={s.muted}>À cette date, les produits reprennent leurs anciennes valeurs.</Text>
+            <Chips label="" value={endPreset} onChange={setEndPreset} options={END_PRESETS.filter(([v]) => v !== '')} />
+            {endPreset === 'custom' && (
+              <TextInput style={[s.input, { marginTop: 8 }]} value={endText} onChangeText={setEndText} placeholder="JJ/MM/AAAA HH:MM" placeholderTextColor="#94a3b8" />
+            )}
+            <PrimaryButton label="Enregistrer" onPress={() => saveEnd(false)} />
+            {endFor?.ends_at ? <PrimaryButton label="Supprimer la fin automatique" color="#64748b" onPress={() => saveEnd(true)} /> : null}
+            <Pressable onPress={() => setEndFor(null)} style={{ alignItems: 'center', padding: 10 }}><Text style={s.link}>Fermer</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -1396,6 +1731,11 @@ export function StoreContentScreen() {
 }
 
 const s = StyleSheet.create({
+  selCard: { borderWidth: 2, borderColor: ACCENT },
+  selMark: { position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(15,31,24,0.35)', borderRadius: 999 },
+  selBar: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: GREEN, borderRadius: 18, padding: 14, elevation: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10 },
+  selBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  selBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: BG },
   hero: { paddingTop: 56, paddingBottom: 22, paddingHorizontal: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   heroTitle: { color: '#fff', fontSize: 24, fontWeight: '900' },

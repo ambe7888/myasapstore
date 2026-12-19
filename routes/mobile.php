@@ -21,6 +21,11 @@ Route::middleware(MobileAuth::class)->group(function () {
     Route::get('stores', [MobileApiController::class, 'stores']);
 
     Route::get('products', [MobileApiController::class, 'products']);
+    // Declared before products/{id} so "bulk" / "bulk-edits" are not read as ids.
+    Route::post('products/bulk', [MobileApiController::class, 'bulkProducts']);
+    Route::get('products/bulk-edits', [MobileApiController::class, 'bulkEdits']);
+    Route::post('products/bulk-edits/{id}/revert', [MobileApiController::class, 'revertBulkEdit']);
+    Route::post('products/bulk-edits/{id}/end', [MobileApiController::class, 'bulkEditEnd']);
     Route::post('products', [MobileApiController::class, 'storeProduct']);
     Route::get('products/{id}', [MobileApiController::class, 'product']);
     Route::post('products/{id}', [MobileApiController::class, 'updateProduct']);

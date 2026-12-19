@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, clearStoreId, clearToken, getStoreId, hasToken, loadStoreId, loadToken, setUnauthorizedHandler } from './src/api';
 import {
   CategoriesScreen, FunnelsScreen, GREEN, StoreContentScreen, StoreSettingsScreen, HomeScreen, LoginScreen, OrderDetailScreen, OrdersScreen, ProductFormScreen,
-  ProductsScreen, SettingsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
+  ProductsScreen, SettingsScreen, BulkEditScreen, BulkEditsScreen, ShippingScreen, StorePickerScreen, UpdateModal,
 } from './src/screens';
 import { enableOrderNotifications, pollNewOrders } from './src/notify';
 import { Ionicons } from '@expo/vector-icons';
@@ -94,6 +94,8 @@ export default function App() {
             </Stack.Screen>
             <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Commande' }} />
             <Stack.Screen name="ProductForm" component={ProductFormScreen} />
+            <Stack.Screen name="BulkEdit" component={BulkEditScreen} options={{ title: 'Modification groupée' }} />
+            <Stack.Screen name="BulkEdits" component={BulkEditsScreen} options={{ title: 'Historique des modifications' }} />
             <Stack.Screen name="Shipping" component={ShippingScreen} options={{ title: 'Livraison' }} />
             <Stack.Screen name="StoreSettings" component={StoreSettingsScreen} options={{ title: 'Paramètres de la boutique' }} />
             <Stack.Screen name="StoreContent" component={StoreContentScreen} options={{ title: 'Contenu de la boutique' }} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PageTemplate } from '@/components/page-template';
-import { ArrowLeft, History, RotateCcw } from 'lucide-react';
+import { ArrowLeft, CalendarClock, History, RotateCcw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,12 +9,38 @@ import { useTranslation } from 'react-i18next';
 import { router, usePage } from '@inertiajs/react';
 import { formatCurrency } from '@/utils/helpers';
 import { Pagination } from '@/components/pagination';
+import { Input } from '@/components/ui/input';
 
 export default function ProductBulkEdits() {
   const { t } = useTranslation();
   const { edits, categoryNames, taxNames } = usePage().props as any;
   const [toRevert, setToRevert] = useState<any | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [endFor, setEndFor] = useState<any | null>(null);
+  const [endValue, setEndValue] = useState('');
+
+  const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : '');
+  // ISO date → value for <input type="datetime-local"> in the seller's local time
+  const toLocalInput = (d?: string | null) => {
+    if (!d) return '';
+    const date = new Date(d);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
+  const openEnd = (edit: any) => {
+    setEndFor(edit);
+    setEndValue(toLocalInput(edit.ends_at));
+  };
+
+  const saveEnd = (clear = false) => {
+    if (!endFor) return;
+    setProcessing(true);
+    router.post(route('products.bulk-edits.end', endFor.id), { ends_at: clear || !endValue ? null : new Date(endValue).toISOString() }, {
+      preserveScroll: true,
+      onSuccess: () => setEndFor(null),
+      onFinish: () => setProcessing(false),
+    });
+  };
 
   const catName = (id: number) => categoryNames?.[id] ?? `#${id}`;
 
@@ -122,8 +148,17 @@ export default function ProductBulkEdits() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-semibold text-gray-900">{edit.label || t('Modification groupée')}</h3>
                     <Badge variant="secondary" className="text-[11px]">{t('{{count}} produit(s)', { count: edit.product_count })}</Badge>
-                    {edit.reverted_at && (
-                      <Badge variant="outline" className="text-[11px]">{t('Restaurée le {{date}}', { date: new Date(edit.reverted_at).toLocaleString() })}</Badge>
+                    {edit.status === 'reverted' && (
+                      <Badge variant="outline" className="text-[11px]">{t('Restaurée le {{date}}', { date: fmt(edit.reverted_at) })}</Badge>
+                    )}
+                    {edit.status === 'scheduled' && (
+                      <Badge className="bg-blue-600 text-[11px]">{t('Programmée : début le {{date}}', { date: fmt(edit.starts_at) })}</Badge>
+                    )}
+                    {edit.status === 'cancelled' && (
+                      <Badge variant="outline" className="text-[11px]">{t('Annulée')}</Badge>
+                    )}
+                    {edit.ends_at && ['applied', 'scheduled'].includes(edit.status) && (
+                      <Badge className="bg-amber-500 text-[11px]">{t('Fin automatique le {{date}}', { date: fmt(edit.ends_at) })}</Badge>
                     )}
                   </div>
                   <ul className="list-inside list-disc text-xs text-gray-700">
@@ -133,10 +168,16 @@ export default function ProductBulkEdits() {
                     {new Date(edit.created_at).toLocaleString()}{edit.user?.name ? ` • ${edit.user.name}` : ''}
                   </p>
                 </div>
-                <div className="shrink-0">
-                  <Button variant="outline" size="sm" disabled={!!edit.reverted_at} onClick={() => setToRevert(edit)} className="flex items-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {['applied', 'scheduled'].includes(edit.status) && (
+                    <Button variant="outline" size="sm" onClick={() => openEnd(edit)} className="flex items-center gap-1.5">
+                      <CalendarClock className="h-4 w-4" />
+                      {edit.ends_at ? t('Changer la fin') : t('Programmer la fin')}
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" disabled={!['applied', 'scheduled'].includes(edit.status)} onClick={() => setToRevert(edit)} className="flex items-center gap-1.5">
                     <RotateCcw className="h-4 w-4" />
-                    {t('Restaurer')}
+                    {edit.status === 'scheduled' ? t('Annuler la programmation') : t('Restaurer')}
                   </Button>
                 </div>
               </div>
@@ -159,17 +200,37 @@ export default function ProductBulkEdits() {
       <Dialog open={!!toRevert} onOpenChange={(open) => !open && !processing && setToRevert(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('Restaurer les produits ?')}</DialogTitle>
+            <DialogTitle>{toRevert?.status === 'scheduled' ? t('Annuler la programmation ?') : t('Restaurer les produits ?')}</DialogTitle>
             <DialogDescription>
-              {t('Les {{count}} produit(s) de « {{label}} » vont reprendre les valeurs qu’ils avaient avant cette modification.', {
-                count: toRevert?.product_count ?? 0,
-                label: toRevert?.label || t('Modification groupée'),
-              })}
+              {toRevert?.status === 'scheduled'
+                ? t('« {{label}} » ne sera pas appliquée. Les produits ne sont pas modifiés.', { label: toRevert?.label || t('Modification groupée') })
+                : t('Les {{count}} produit(s) de « {{label}} » vont reprendre les valeurs qu’ils avaient avant cette modification.', {
+                    count: toRevert?.product_count ?? 0,
+                    label: toRevert?.label || t('Modification groupée'),
+                  })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setToRevert(null)} disabled={processing}>{t('Cancel')}</Button>
-            <Button onClick={revert} disabled={processing}>{processing ? t('Restauration...') : t('Restaurer')}</Button>
+            <Button onClick={revert} disabled={processing}>{processing ? t('Patientez...') : t('Confirmer')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!endFor} onOpenChange={(open) => !open && !processing && setEndFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('Fin automatique')}</DialogTitle>
+            <DialogDescription>
+              {t('À cette date, les produits de « {{label}} » reprennent automatiquement leurs anciennes valeurs.', { label: endFor?.label || t('Modification groupée') })}
+            </DialogDescription>
+          </DialogHeader>
+          <Input type="datetime-local" value={endValue} onChange={(e) => setEndValue(e.target.value)} />
+          <DialogFooter className="gap-2">
+            {endFor?.ends_at && (
+              <Button variant="outline" onClick={() => saveEnd(true)} disabled={processing}>{t('Supprimer la fin automatique')}</Button>
+            )}
+            <Button onClick={() => saveEnd(false)} disabled={processing || !endValue}>{t('Enregistrer')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

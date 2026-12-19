@@ -38,7 +38,7 @@ function ModeRow({ label, mode, onMode, options, children }: {
           <SelectTrigger className="h-8 w-full text-xs sm:w-[240px]">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="z-[60000]">
             {options.map((o) => (
               <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
             ))}
@@ -261,7 +261,7 @@ export function BulkEditDialog({ open, onOpenChange, count, selection, categorie
           >
             <Select value={taxValue} onValueChange={setTaxValue}>
               <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[60000]">
                 <SelectItem value="none">{t('Aucune taxe')}</SelectItem>
                 {taxes.map((tax) => (
                   <SelectItem key={tax.id} value={String(tax.id)}>

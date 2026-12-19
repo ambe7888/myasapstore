@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Events\ProductCreated;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductBulkEdit;
+use App\Services\ProductBulkEditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -46,9 +48,14 @@ class ProductController extends BaseController
                             ->where('is_active', true)
                             ->get();
         
+        $taxes = \App\Models\Tax::where('store_id', $currentStoreId)
+                            ->where('is_active', true)
+                            ->get(['id', 'name', 'rate']);
+
         return Inertia::render('products/index', [
             'products' => $products,
             'categories' => $categories,
+            'taxes' => $taxes,
             'filters' => $request->only(['category_id', 'per_page']),
             'stats' => [
                 'total' => $totalProducts,
@@ -432,6 +439,9 @@ class ProductController extends BaseController
         if ($request->has('ids')) {
             $ids = explode(',', $request->ids);
             $query->whereIn('id', $ids);
+        }
+        if ($request->filled('category_id')) {
+            $query->whereHas('categories', fn ($q) => $q->where('categories.id', $request->category_id));
         }
         
         $products = $query->get();
@@ -833,38 +843,72 @@ class ProductController extends BaseController
     
     /**
      * Handle bulk actions for products.
+     *
+     * The selection is either a list of ids, or every product matching the
+     * list's filter (select_all + filter_category_id, empty = whole store).
+     * Every action but delete is recorded in the bulk-edit history so it
+     * can be restored later.
      */
-    public function bulkAction(Request $request)
+    public function bulkAction(Request $request, ProductBulkEditService $bulkEdits)
     {
         $user = Auth::user();
         $currentStoreId = getCurrentStoreId($user);
-        
+
         $request->validate([
-            'action' => 'required|string|in:delete,activate,deactivate,move_category',
-            'ids' => 'required|array',
+            'action' => 'required|string|in:delete,activate,deactivate,move_category,edit',
+            'select_all' => 'sometimes|boolean',
+            'filter_category_id' => 'nullable|integer',
+            'ids' => 'required_unless:select_all,true|array',
             'ids.*' => 'integer',
             'category_id' => 'required_if:action,move_category|nullable|integer',
+            'label' => 'nullable|string|max:120',
+            'changes' => 'required_if:action,edit|array',
+            'changes.price.mode' => 'nullable|string|in:set,increase_percent,decrease_percent,increase_amount,decrease_amount',
+            'changes.price.value' => 'required_with:changes.price.mode|nullable|numeric|min:0',
+            'changes.sale_price.mode' => 'nullable|string|in:set,percent_off,remove',
+            'changes.sale_price.value' => 'required_if:changes.sale_price.mode,set,percent_off|nullable|numeric|min:0',
+            'changes.categories.mode' => 'nullable|string|in:replace,add,remove',
+            'changes.categories.ids' => 'required_with:changes.categories.mode|array',
+            'changes.categories.ids.*' => 'integer',
+            'changes.description.mode' => 'nullable|string|in:replace,prepend,append',
+            'changes.description.value' => 'nullable|string',
+            'changes.stock.mode' => 'nullable|string|in:set,increase,decrease',
+            'changes.stock.value' => 'required_with:changes.stock.mode|nullable|integer|min:0',
+            'changes.tax_id.mode' => 'nullable|string|in:set',
+            'changes.tax_id.value' => 'nullable',
+            'changes.is_active.mode' => 'nullable|string|in:set',
+            'changes.is_active.value' => 'nullable|boolean',
         ]);
-        
+
+        if (($request->input('changes.sale_price.mode') === 'percent_off') && (float) $request->input('changes.sale_price.value') >= 100) {
+            return redirect()->back()->with('error', __('La réduction doit être inférieure à 100 %.'));
+        }
+        if (in_array($request->input('changes.price.mode'), ['decrease_percent'], true) && (float) $request->input('changes.price.value') >= 100) {
+            return redirect()->back()->with('error', __('La baisse doit être inférieure à 100 %.'));
+        }
+
         $action = $request->action;
-        $ids = $request->ids;
 
         if ($action === 'delete' && !$user->can('delete-products')) {
             return redirect()->back()->with('error', __('You do not have permission to delete products.'));
         }
 
-        $products = Product::where('store_id', $currentStoreId)
-            ->whereIn('id', $ids)
-            ->get();
-            
-        if ($products->isEmpty()) {
+        $query = Product::where('store_id', $currentStoreId);
+        if ($request->boolean('select_all')) {
+            if ($request->filled('filter_category_id')) {
+                $query->whereHas('categories', fn ($q) => $q->where('categories.id', $request->filter_category_id));
+            }
+        } else {
+            $query->whereIn('id', $request->ids ?? []);
+        }
+
+        $count = (clone $query)->count();
+        if ($count === 0) {
             return redirect()->back()->with('error', __('No products selected or you do not have permission.'));
         }
-        
-        $count = $products->count();
-        
+
         if ($action === 'delete') {
-            foreach ($products as $product) {
+            foreach ((clone $query)->get() as $product) {
                 if ($product->cover_image) {
                     \Storage::disk('public')->delete($product->cover_image);
                 }
@@ -879,24 +923,9 @@ class ProductController extends BaseController
                 $product->delete();
             }
             return redirect()->back()->with('success', __(':count products deleted successfully.', ['count' => $count]));
-        } elseif ($action === 'activate') {
-            foreach ($products as $product) {
-                if (!$product->is_active) {
-                    $productCheck = $user->canAddProductToStore($currentStoreId);
-                    if (!$productCheck['allowed']) {
-                        continue; // Skip activation if limit reached
-                    }
-                    $product->is_active = true;
-                    $product->save();
-                }
-            }
-            return redirect()->back()->with('success', __('Selected products activated.'));
-        } elseif ($action === 'deactivate') {
-            Product::where('store_id', $currentStoreId)
-                ->whereIn('id', $ids)
-                ->update(['is_active' => false]);
-            return redirect()->back()->with('success', __('Selected products deactivated.'));
-        } elseif ($action === 'move_category') {
+        }
+
+        if ($action === 'move_category') {
             $category = \App\Models\Category::where('id', $request->category_id)
                 ->where('store_id', $currentStoreId)
                 ->first();
@@ -904,20 +933,80 @@ class ProductController extends BaseController
             if (!$category) {
                 return redirect()->back()->with('error', __('Invalid category selected.'));
             }
-
-            Product::where('store_id', $currentStoreId)
-                ->whereIn('id', $ids)
-                ->update(['category_id' => $category->id]);
-
-            Product::where('store_id', $currentStoreId)
-                ->whereIn('id', $ids)
-                ->get()
-                ->each(fn ($product) => $product->categories()->sync([$category->id]));
-
-            return redirect()->back()->with('success', __(':count products moved to :category.', ['count' => $count, 'category' => $category->name]));
         }
 
-        return redirect()->back();
+        $changes = match ($action) {
+            'activate' => ['is_active' => ['mode' => 'set', 'value' => true]],
+            'deactivate' => ['is_active' => ['mode' => 'set', 'value' => false]],
+            'move_category' => ['categories' => ['mode' => 'replace', 'ids' => [(int) $request->category_id]]],
+            'edit' => $request->input('changes', []),
+        };
+
+        $result = $bulkEdits->apply($query, $changes, $currentStoreId, $user, $request->input('label'));
+
+        if ($result['updated'] === 0 && $result['skipped_sale'] === 0 && $result['skipped_activation'] === 0) {
+            return redirect()->back()->with('success', __('Aucun changement : les produits avaient déjà ces valeurs.'));
+        }
+
+        $message = __(':count produit(s) modifié(s). Vous pouvez annuler depuis l\'historique des modifications groupées.', ['count' => $result['updated']]);
+        if ($result['skipped_sale'] > 0) {
+            $message .= ' ' . __(':count produit(s) ignoré(s) pour le prix promo (prix normal déjà inférieur ou égal).', ['count' => $result['skipped_sale']]);
+        }
+        if ($result['skipped_activation'] > 0) {
+            $message .= ' ' . __(':count produit(s) non activé(s) : limite de produits de votre plan atteinte.', ['count' => $result['skipped_activation']]);
+        }
+
+        return redirect()->back()->with('success', $message);
+    }
+
+    /**
+     * History of bulk edits for the current store.
+     */
+    public function bulkEdits()
+    {
+        $user = Auth::user();
+        $currentStoreId = getCurrentStoreId($user);
+
+        $edits = ProductBulkEdit::with('user:id,name')
+            ->where('store_id', $currentStoreId)
+            ->latest()
+            ->paginate(20);
+
+        $categories = Category::where('store_id', $currentStoreId)->pluck('name', 'id');
+        $taxes = \App\Models\Tax::where('store_id', $currentStoreId)->pluck('name', 'id');
+
+        return Inertia::render('products/bulk-edits', [
+            'edits' => $edits,
+            'categoryNames' => $categories,
+            'taxNames' => $taxes,
+        ]);
+    }
+
+    /**
+     * Restore the values the products had before a bulk edit.
+     */
+    public function revertBulkEdit($id, ProductBulkEditService $bulkEdits)
+    {
+        $user = Auth::user();
+        $currentStoreId = getCurrentStoreId($user);
+
+        $edit = ProductBulkEdit::where('store_id', $currentStoreId)->findOrFail($id);
+
+        if ($edit->reverted_at) {
+            return redirect()->back()->with('error', __('Cette modification a déjà été annulée.'));
+        }
+
+        $result = $bulkEdits->revert($edit);
+
+        $message = __(':count produit(s) restauré(s).', ['count' => $result['restored']]);
+        if ($result['conflicts'] > 0) {
+            $message .= ' ' . __(':count produit(s) modifié(s) entre-temps : ces valeurs n\'ont pas été écrasées.', ['count' => $result['conflicts']]);
+        }
+        if ($result['missing'] > 0) {
+            $message .= ' ' . __(':count produit(s) supprimé(s) depuis.', ['count' => $result['missing']]);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 
     /**

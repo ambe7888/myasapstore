@@ -374,6 +374,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('products/import/start', [\App\Http\Controllers\ProductController::class, 'importStart'])->middleware('permission:create-products')->name('products.import.start');
             Route::post('products/import/chunk', [\App\Http\Controllers\ProductController::class, 'importChunk'])->middleware('permission:create-products')->name('products.import.chunk');
             Route::post('products/bulk', [\App\Http\Controllers\ProductController::class, 'bulkAction'])->middleware('permission:edit-products')->name('products.bulk');
+            Route::get('products/bulk-edits', [\App\Http\Controllers\ProductController::class, 'bulkEdits'])->middleware('permission:edit-products')->name('products.bulk-edits.index');
+            Route::post('products/bulk-edits/{id}/revert', [\App\Http\Controllers\ProductController::class, 'revertBulkEdit'])->middleware('permission:edit-products')->name('products.bulk-edits.revert');
             Route::get('products/create', [\App\Http\Controllers\ProductController::class, 'create'])->middleware('permission:create-products')->name('products.create');
             Route::post('products', [\App\Http\Controllers\ProductController::class, 'store'])->middleware('permission:create-products')->name('products.store');
             Route::get('products/{id}/edit', [\App\Http\Controllers\ProductController::class, 'edit'])->middleware('permission:edit-products')->name('products.edit');

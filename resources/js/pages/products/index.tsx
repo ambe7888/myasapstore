@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PageTemplate } from '@/components/page-template';
-import { Plus, RefreshCw, Download, Package, Eye, Edit, Trash2, Star, Upload, Power, PowerOff, Copy } from 'lucide-react';
+import { Plus, RefreshCw, Download, Package, Eye, Edit, Trash2, Star, Upload, Power, PowerOff, Copy, PencilLine, History } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,16 +16,20 @@ import { formatCurrency } from '@/utils/helpers';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/pagination';
 import { toast } from '@/components/custom-toast';
+import { BulkEditDialog } from '@/components/products/bulk-edit-dialog';
 
 const IMPORT_CHUNK_SIZE = 5;
 
 export default function Products() {
   const { t } = useTranslation();
-  const { products, stats, categories, filters } = usePage().props as any;
+  const { products, stats, categories, taxes, filters } = usePage().props as any;
   const [productToDelete, setProductToDelete] = useState<number | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+  // true = every product matching the current filter (all pages), not only the ticked ones
+  const [allMatching, setAllMatching] = useState(false);
+  const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
@@ -34,10 +38,12 @@ export default function Products() {
 
   const handleCategoryFilterChange = (value: string) => {
     const categoryId = value === 'all' ? '' : value;
+    clearSelection();
     router.get(route('products.index'), { category_id: categoryId, per_page: products?.per_page }, { preserveState: true, replace: true });
   };
 
   const handlePerPageChange = (perPage: number) => {
+    clearSelection();
     router.get(route('products.index'), { category_id: filters?.category_id, per_page: perPage }, { preserveState: true, replace: true });
   };
 
@@ -95,8 +101,20 @@ export default function Products() {
     }
   };
 
+  function clearSelection() {
+    setSelectedProducts([]);
+    setAllMatching(false);
+  }
+
+  const totalMatching: number = products?.total ?? (Array.isArray(products) ? products.length : 0);
+  const selectedCount = allMatching ? totalMatching : selectedProducts.length;
+  const selectionPayload: Record<string, unknown> = allMatching
+    ? { select_all: true, filter_category_id: filters?.category_id || null }
+    : { ids: selectedProducts };
+  const filterCategoryName = categories?.find((c: any) => String(c.id) === String(filters?.category_id))?.name;
+
   const handleBulkAction = (action: string) => {
-    if (selectedProducts.length === 0) return;
+    if (selectedCount === 0) return;
     
     if (action === 'delete') {
       setIsBulkDeleteModalOpen(true);
@@ -104,38 +122,41 @@ export default function Products() {
     }
     
     if (action === 'export') {
-      window.open(route('products.export') + '?ids=' + selectedProducts.join(','), '_blank');
+      const query = allMatching
+        ? (filters?.category_id ? '?category_id=' + filters.category_id : '')
+        : '?ids=' + selectedProducts.join(',');
+      window.open(route('products.export') + query, '_blank');
       return;
     }
 
     router.post(route('products.bulk'), {
       action,
-      ids: selectedProducts
-    }, {
-      onSuccess: () => setSelectedProducts([])
+      ...selectionPayload
+    } as any, {
+      onSuccess: clearSelection
     });
   };
 
   const handleBulkMoveCategory = (categoryId: string) => {
-    if (selectedProducts.length === 0 || !categoryId) return;
+    if (selectedCount === 0 || !categoryId) return;
 
     router.post(route('products.bulk'), {
       action: 'move_category',
-      ids: selectedProducts,
+      ...selectionPayload,
       category_id: categoryId
-    }, {
-      onSuccess: () => setSelectedProducts([])
+    } as any, {
+      onSuccess: clearSelection
     });
   };
 
   const executeBulkDelete = () => {
     router.post(route('products.bulk'), {
       action: 'delete',
-      ids: selectedProducts
-    }, {
+      ...selectionPayload
+    } as any, {
       onSuccess: () => {
         setIsBulkDeleteModalOpen(false);
-        setSelectedProducts([]);
+        clearSelection();
       }
     });
   };
@@ -143,14 +164,22 @@ export default function Products() {
   const visibleProducts = Array.isArray(products) ? products : (products?.data || []);
 
   const toggleSelection = (id: number) => {
+    if (allMatching) {
+      // Unticking one product out of "all": keep the rest of the visible page.
+      setAllMatching(false);
+      setSelectedProducts(visibleProducts.map((p: any) => p.id).filter((pId: number) => pId !== id));
+      return;
+    }
     setSelectedProducts(prev => 
       prev.includes(id) ? prev.filter(pId => pId !== id) : [...prev, id]
     );
   };
 
+  const pageFullySelected = visibleProducts.length > 0 && visibleProducts.every((p: any) => selectedProducts.includes(p.id));
+
   const toggleAll = () => {
-    if (selectedProducts.length === visibleProducts.length && visibleProducts.length > 0) {
-      setSelectedProducts([]);
+    if (allMatching || pageFullySelected) {
+      clearSelection();
     } else {
       setSelectedProducts(visibleProducts.map((p: any) => p.id));
     }
@@ -158,6 +187,15 @@ export default function Products() {
 
   const pageActions = [];
   
+  if (hasPermission('edit-products')) {
+    pageActions.push({
+      label: t('Historique des modifications'),
+      icon: <History className="h-4 w-4" />,
+      variant: 'outline' as const,
+      onClick: () => router.visit(route('products.bulk-edits.index'))
+    });
+  }
+
   if (hasPermission('export-products')) {
     pageActions.push({
       label: t('Exporter tout'),
@@ -244,15 +282,37 @@ export default function Products() {
         </div>
 
         {/* Bulk Action Toolbar - Positioned right after stats cards, above product catalog card */}
-        {selectedProducts.length > 0 && (
+        {selectedCount > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl text-center sm:text-left shadow-xs">
-            <span className="text-sm font-semibold text-emerald-950 w-full sm:w-auto">
-              {t('{{count}} produit(s) sélectionné(s)', { count: selectedProducts.length })}
-            </span>
+            <div className="w-full sm:w-auto space-y-1">
+              <span className="block text-sm font-semibold text-emerald-950">
+                {allMatching
+                  ? (filterCategoryName
+                      ? t('Les {{count}} produits de la catégorie « {{category}} » sont sélectionnés', { count: selectedCount, category: filterCategoryName })
+                      : t('Les {{count}} produits de la boutique sont sélectionnés', { count: selectedCount }))
+                  : t('{{count}} produit(s) sélectionné(s)', { count: selectedCount })}
+              </span>
+              {!allMatching && pageFullySelected && totalMatching > visibleProducts.length && (
+                <button type="button" className="text-xs font-semibold text-emerald-700 underline hover:text-emerald-900" onClick={() => setAllMatching(true)}>
+                  {filterCategoryName
+                    ? t('Sélectionner les {{count}} produits de la catégorie « {{category}} »', { count: totalMatching, category: filterCategoryName })
+                    : t('Sélectionner les {{count}} produits de la boutique', { count: totalMatching })}
+                </button>
+              )}
+              {allMatching && (
+                <button type="button" className="text-xs font-semibold text-emerald-700 underline hover:text-emerald-900" onClick={clearSelection}>
+                  {t('Annuler la sélection')}
+                </button>
+              )}
+            </div>
             
             <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto">
               {hasPermission('edit-products') && (
                 <>
+                  <Button size="sm" className="h-8 text-xs flex items-center gap-1.5" onClick={() => setIsBulkEditOpen(true)}>
+                    <PencilLine className="h-3.5 w-3.5" />
+                    <span>{t('Modifier (prix, promo, catégorie...)')}</span>
+                  </Button>
                   <Button variant="outline" size="sm" className="h-8 text-xs flex items-center gap-1.5 bg-white border-emerald-300 hover:bg-emerald-100" onClick={() => handleBulkAction('activate')}>
                     <Power className="h-3.5 w-3.5 text-emerald-600" />
                     <span>{t('Activer')}</span>
@@ -298,7 +358,7 @@ export default function Products() {
           <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
             <div className="flex items-center space-x-3">
               <Checkbox 
-                checked={products?.data?.length > 0 && selectedProducts.length === products.data.length}
+                checked={allMatching || pageFullySelected}
                 onCheckedChange={toggleAll}
                 aria-label="Select all"
               />
@@ -345,7 +405,7 @@ export default function Products() {
                   <div key={product.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-200 rounded-xl gap-4 bg-white hover:border-gray-300 transition-colors">
                     <div className="flex items-center space-x-3 min-w-0 flex-1">
                       <Checkbox 
-                        checked={selectedProducts.includes(product.id)}
+                        checked={allMatching || selectedProducts.includes(product.id)}
                         onCheckedChange={() => toggleSelection(product.id)}
                         aria-label={`Select ${product.name}`}
                         className="shrink-0"
@@ -373,7 +433,14 @@ export default function Products() {
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">{t('SKU :')} <span className="font-mono">{product.sku || '-'}</span></p>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
-                          <span className="font-semibold text-gray-900">{formatCurrency(product.price)}</span>
+                          {product.sale_price !== null && product.sale_price !== undefined && Number(product.sale_price) > 0 && Number(product.sale_price) < Number(product.price) ? (
+                            <span className="flex items-center gap-1.5">
+                              <span className="font-semibold text-red-600">{formatCurrency(product.sale_price)}</span>
+                              <span className="line-through">{formatCurrency(product.price)}</span>
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-gray-900">{formatCurrency(product.price)}</span>
+                          )}
                           <span>•</span>
                           <span>{t('Stock :')} <strong className="text-gray-700">{product.stock}</strong></span>
                           {product.category?.name && (
@@ -524,13 +591,23 @@ export default function Products() {
         </DialogContent>
       </Dialog>
       
+      <BulkEditDialog
+        open={isBulkEditOpen}
+        onOpenChange={setIsBulkEditOpen}
+        count={selectedCount}
+        selection={selectionPayload}
+        categories={categories || []}
+        taxes={taxes || []}
+        onDone={clearSelection}
+      />
+
       {/* Bulk Delete Confirmation Dialog */}
       <Dialog open={isBulkDeleteModalOpen} onOpenChange={setIsBulkDeleteModalOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('Delete Selected Products')}</DialogTitle>
             <DialogDescription>
-              {t('Are you absolutely sure you want to delete the {{count}} selected products? This action cannot be undone and will remove all product images and data.', { count: selectedProducts.length })}
+              {t('Are you absolutely sure you want to delete the {{count}} selected products? This action cannot be undone and will remove all product images and data.', { count: selectedCount })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

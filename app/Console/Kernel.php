@@ -14,7 +14,7 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
 
-        $schedule->command('plans:send-expiry-whatsapp-alerts')->dailyAt('09:00');
+        // Not read by Laravel 12: schedules live in routes/console.php.
     }
 
     /**

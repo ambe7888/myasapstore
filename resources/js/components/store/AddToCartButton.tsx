@@ -21,9 +21,10 @@ interface AddToCartButtonProps {
   className?: string;
   isShowOption?: boolean;
   quantity?: number;
+  perUnitVariants?: Record<string, string>[];
 }
 
-export default function AddToCartButton({ product, store, className = '', isShowOption=true, quantity=1 }: AddToCartButtonProps) {
+export default function AddToCartButton({ product, store, className = '', isShowOption=true, quantity=1, perUnitVariants }: AddToCartButtonProps) {
   const { addToCart, loading } = useCart();
   const { t } = useTranslation();
   
@@ -50,7 +51,13 @@ export default function AddToCartButton({ product, store, className = '', isShow
       }
       return;
     }
-    await addToCart(product, {variants:product.variants}, quantity);
+    if (perUnitVariants && perUnitVariants.length > 0) {
+      for (const unitVariants of perUnitVariants) {
+        await addToCart(product, unitVariants);
+      }
+    } else {
+      await addToCart(product, {variants:product.variants}, quantity);
+    }
   };
 
   if (store?.show_add_to_cart_button === false) {

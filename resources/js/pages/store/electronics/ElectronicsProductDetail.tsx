@@ -9,6 +9,7 @@ import { ElectronicsFooter } from '@/components/store/electronics';
 import { Star, Heart, Share2, ChevronRight, Minus, Plus, Check, Info, Zap, Shield, Cpu } from 'lucide-react';
 import { getImageUrl } from '@/utils/image-helper';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { ElectronicsProductCard } from '@/components/store/electronics';
 import { formatCurrency } from '@/utils/currency-formatter';
 import { toast } from '@/components/custom-toast';
@@ -80,6 +81,7 @@ function ElectronicsProductDetail({
   const [selectedImage, setSelectedImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewContent, setReviewContent] = useState('');
@@ -174,8 +176,13 @@ function ElectronicsProductDetail({
 
   const hasCustomFields = customFields && customFields.length > 0;
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   const allVariantsSelected = !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   return (
     <>
@@ -313,7 +320,7 @@ function ElectronicsProductDetail({
                   </div>
 
                   {/* Variants */}
-                  {hasVariants && productVariants && (
+                  {hasVariants && productVariants && !isPerUnitMode && (
                     <div className="space-y-4">
                       {productVariants.map((variant) => (
                         <div key={variant.name}>
@@ -335,6 +342,17 @@ function ElectronicsProductDetail({
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {isPerUnitMode && (
+                    <div className="mb-4">
+                      <PerUnitVariantSelector
+                        variants={productVariants}
+                        quantity={quantity}
+                        requireSelection={store?.require_variant_selection !== false}
+                        onChange={setPerUnitVariants}
+                        onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                      />
                     </div>
                   )}
 
@@ -375,6 +393,8 @@ function ElectronicsProductDetail({
                           store={store}
                           className="w-full h-12 py-3 font-semibold text-lg bg-blue-600 text-white hover:bg-blue-700 transition-all duration-300 rounded-lg shadow-lg hover:shadow-xl flex items-center justify-center"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">
@@ -400,6 +420,8 @@ function ElectronicsProductDetail({
                             store={store}
                             className="w-full h-12 py-3 font-semibold text-lg bg-blue-600 text-white hover:bg-blue-700 transition-all duration-300 rounded-lg shadow-lg hover:shadow-xl flex items-center justify-center"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">

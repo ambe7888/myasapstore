@@ -3,6 +3,7 @@ import { appendVariantImages, getVariantImage } from '@/utils/variant-images';
 import StickyBottomBar from '@/components/store/StickyBottomBar';
 import BuyNowButton from '@/components/store/BuyNowButton';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -84,6 +85,7 @@ function CarsProductDetailContent({
   const [selectedImage, setSelectedImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
 
   // Parse images from comma-separated string and ensure all images are included
   const baseProductImages = (() => {
@@ -141,9 +143,14 @@ function CarsProductDetailContent({
     }));
   };
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   // Check if all required variants are selected
   const allVariantsSelected = !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   return (
     <StoreLayout
@@ -272,8 +279,14 @@ function CarsProductDetailInner({
   const handleAddToCart = async () => {
     if (!isInStock) return;
     if (hasVariants && !allVariantsSelected) return;
-    
-    await addToCart(product, hasVariants ? selectedVariants : {});
+
+    if (isPerUnitMode && perUnitVariants.length > 0) {
+      for (const unitVariants of perUnitVariants) {
+        await addToCart(product, unitVariants);
+      }
+    } else {
+      await addToCart(product, hasVariants ? selectedVariants : {}, quantity);
+    }
   };
 
   const handleWishlistToggle = async () => {
@@ -419,7 +432,7 @@ function CarsProductDetailInner({
                 </div>
 
                 {/* Variants */}
-                {hasVariants && productVariants && (
+                {hasVariants && productVariants && !isPerUnitMode && (
                   <div className="space-y-6 mb-8">
                     {productVariants.map((variant) => (
                       <div key={variant.name}>
@@ -443,6 +456,17 @@ function CarsProductDetailInner({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+                {isPerUnitMode && (
+                  <div className="mb-8">
+                    <PerUnitVariantSelector
+                      variants={productVariants}
+                      quantity={quantity}
+                      requireSelection={store?.require_variant_selection !== false}
+                      onChange={setPerUnitVariants}
+                      onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                    />
                   </div>
                 )}
 
@@ -484,6 +508,8 @@ function CarsProductDetailInner({
                           store={store}
                           className="w-full h-12 py-3 bg-red-600 text-white font-black text-sm uppercase tracking-widest transition-all hover:bg-red-700 hover:shadow-lg flex items-center justify-center rounded-lg"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                         <BuyNowButton product={product} selectedVariants={selectedVariants} store={store} className="w-full h-12 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-all shadow-md flex items-center justify-center" quantity={quantity} />
@@ -501,6 +527,8 @@ function CarsProductDetailInner({
                             store={store}
                             className="w-full h-12 py-3 bg-red-600 text-white font-black text-sm uppercase tracking-widest transition-all hover:bg-red-700 hover:shadow-lg flex items-center justify-center rounded-lg"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">

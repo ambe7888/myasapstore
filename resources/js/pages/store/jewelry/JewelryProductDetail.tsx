@@ -11,6 +11,7 @@ import { getImageUrl } from '@/utils/image-helper';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useCart } from '@/contexts/CartContext';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { formatCurrency } from '@/utils/currency-formatter';
 import { toast } from '@/components/custom-toast';
 
@@ -56,6 +57,7 @@ function JewelryProductDetailContent({
     const [quantity, setQuantity] = useState(1);
     const [activeTab, setActiveTab] = useState('description');
     const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
     const [reviewRating, setReviewRating] = useState(0);
     const [reviewTitle, setReviewTitle] = useState('');
     const [reviewContent, setReviewContent] = useState('');
@@ -152,8 +154,13 @@ function JewelryProductDetailContent({
 
     const hasCustomFields = customFields && customFields.length > 0;
     
+    const isPerUnitMode = hasVariants && quantity >= 2;
+
     const allVariantsSelected = !hasVariants ||
-      (productVariants && productVariants.every((variant: ProductVariant) => selectedVariants[variant.name]));
+      (isPerUnitMode
+        ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+            productVariants.every((variant: ProductVariant) => unit[variant.name]))
+        : productVariants && productVariants.every((variant: ProductVariant) => selectedVariants[variant.name]));
     
     const handleWishlistToggle = async () => {
       await toggleWishlist(product.id);
@@ -283,7 +290,7 @@ function JewelryProductDetailContent({
                   </div>
                   
                   {/* Variants */}
-                  {hasVariants && productVariants && (
+                  {hasVariants && productVariants && !isPerUnitMode && (
                     <div className="space-y-6 mb-8">
                       {productVariants.map((variant: ProductVariant) => (
                         <div key={variant.name}>
@@ -307,7 +314,18 @@ function JewelryProductDetailContent({
                       ))}
                     </div>
                   )}
-                  
+                  {isPerUnitMode && (
+                    <div className="mb-8">
+                      <PerUnitVariantSelector
+                        variants={productVariants}
+                        quantity={quantity}
+                        requireSelection={store?.require_variant_selection !== false}
+                        onChange={setPerUnitVariants}
+                        onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                      />
+                    </div>
+                  )}
+
                   {/* Quantity & Actions */}
                   <div className="space-y-6">
                     <div className="flex items-center space-x-4">
@@ -340,6 +358,8 @@ function JewelryProductDetailContent({
                           store={store}
                           className="w-full h-12 bg-yellow-600 text-white font-medium hover:bg-yellow-700 transition-colors disabled:opacity-50 flex items-center justify-center rounded-lg"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">
@@ -371,6 +391,8 @@ function JewelryProductDetailContent({
                             store={store}
                             className="w-full h-12 bg-yellow-600 text-white font-medium hover:bg-yellow-700 transition-colors disabled:opacity-50 flex items-center justify-center rounded-lg"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">

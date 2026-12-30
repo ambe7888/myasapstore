@@ -3,6 +3,7 @@ import { appendVariantImages, getVariantImage } from '@/utils/variant-images';
 import StickyBottomBar from '@/components/store/StickyBottomBar';
 import BuyNowButton from '@/components/store/BuyNowButton';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -43,6 +44,7 @@ function BabyKidsProductDetailContent({
 }: BabyKidsProductDetailProps) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
   const [reviewRating, setReviewRating] = useState(0);
@@ -139,12 +141,26 @@ function BabyKidsProductDetailContent({
   })();
   
   const hasVariants = productVariants && productVariants.length > 0;
-  const allVariantsSelected = !hasVariants || productVariants.every(
-    (variant: any) => selectedVariants[variant.name]
-  );
+  const isPerUnitMode = hasVariants && quantity >= 2;
+  const allVariantsSelected = !hasVariants ||
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every((variant: any) => unit[variant.name]))
+      : productVariants.every((variant: any) => selectedVariants[variant.name]));
 
   const handleAddToCart = async () => {
     if (hasVariants) {
+      if (isPerUnitMode) {
+        if (perUnitVariants.length !== quantity || !perUnitVariants.every(unit =>
+          productVariants.every((variant: any) => unit[variant.name]))) {
+          alert('Veuillez sélectionner toutes les options pour chaque article');
+          return;
+        }
+        for (const unitVariants of perUnitVariants) {
+          await addToCart(product, unitVariants);
+        }
+        return;
+      }
       const allVariantsSelected = productVariants.every(
         variant => selectedVariants[variant.name]
       );
@@ -153,7 +169,7 @@ function BabyKidsProductDetailContent({
         return;
       }
     }
-    
+
     await addToCart(product, selectedVariants, quantity);
   };
 
@@ -332,7 +348,7 @@ function BabyKidsProductDetailContent({
                   </div>
 
                   {/* Variants */}
-                  {hasVariants && (
+                  {hasVariants && !isPerUnitMode && (
                     <div className="mb-6 space-y-4">
                       {(() => {
                         const productVariants = (() => {
@@ -368,6 +384,17 @@ function BabyKidsProductDetailContent({
                           </div>
                         ));
                       })()}
+                    </div>
+                  )}
+                  {isPerUnitMode && (
+                    <div className="mb-6">
+                      <PerUnitVariantSelector
+                        variants={productVariants}
+                        quantity={quantity}
+                        requireSelection={store?.require_variant_selection !== false}
+                        onChange={setPerUnitVariants}
+                        onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                      />
                     </div>
                   )}
 
@@ -406,6 +433,8 @@ function BabyKidsProductDetailContent({
                           store={store}
                           className="w-full h-12 py-3 rounded-full font-bold text-lg bg-pink-500 text-white hover:bg-pink-600 transition-all duration-300 shadow-lg flex items-center justify-center"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                         <BuyNowButton product={product} selectedVariants={selectedVariants} store={store} className="w-full h-12 bg-green-500 text-white font-bold hover:bg-green-600 transition-all shadow-lg flex items-center justify-center rounded-full" quantity={quantity} />
@@ -437,6 +466,8 @@ function BabyKidsProductDetailContent({
                             store={store}
                             className="w-full h-12 py-3 rounded-full font-bold text-lg bg-pink-500 text-white hover:bg-pink-600 transition-all duration-300 shadow-lg flex items-center justify-center"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                           <BuyNowButton product={product} selectedVariants={selectedVariants} store={store} className="w-full h-12 bg-green-500 text-white font-bold hover:bg-green-600 transition-all shadow-lg flex items-center justify-center rounded-full" quantity={quantity} />

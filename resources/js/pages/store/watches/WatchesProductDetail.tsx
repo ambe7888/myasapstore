@@ -11,6 +11,7 @@ import WatchesImageGallery from '@/components/store/watches/WatchesImageGallery'
 import { Star, Heart, Share2, ChevronRight, Minus, Plus, Check, Info } from 'lucide-react';
 import { getImageUrl } from '@/utils/image-helper';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { formatCurrency } from '@/utils/currency-formatter';
 import { toast } from '@/components/custom-toast';
 import { useWishlist, WishlistProvider } from '@/contexts/WishlistContext';
@@ -82,6 +83,7 @@ function WatchesProductDetail({
   const [selectedImage, setSelectedImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewContent, setReviewContent] = useState('');
@@ -191,8 +193,13 @@ function WatchesProductDetail({
 
   const hasCustomFields = customFields && customFields.length > 0;
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   const allVariantsSelected = !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   return (
     <>
@@ -308,7 +315,7 @@ function WatchesProductDetail({
                     </div>
 
                     {/* Variants */}
-                    {hasVariants && productVariants && (
+                    {hasVariants && productVariants && !isPerUnitMode && (
                       <div className="space-y-6">
                         {productVariants.map((variant) => (
                           <div key={variant.name}>
@@ -351,6 +358,17 @@ function WatchesProductDetail({
                         )}
                       </div>
                     )}
+                    {isPerUnitMode && (
+                      <div className="mb-4">
+                        <PerUnitVariantSelector
+                          variants={productVariants}
+                          quantity={quantity}
+                          requireSelection={store?.require_variant_selection !== false}
+                          onChange={setPerUnitVariants}
+                          onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                        />
+                      </div>
+                    )}
 
                     {/* Quantity */}
                     <div>
@@ -389,24 +407,26 @@ function WatchesProductDetail({
                             store={store}
                             className="w-full h-12 py-3 font-medium tracking-wider uppercase text-sm bg-slate-900 text-white hover:bg-slate-800 transition-colors flex items-center justify-center"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">
                           <BuyNowButton product={product} selectedVariants={selectedVariants} store={store} className="w-full h-12 py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-all shadow-md flex items-center justify-center" quantity={quantity} />
                         </div>
-                        
-                        <button 
+
+                        <button
                           onClick={async () => await toggleWishlist(product.id)}
                           disabled={wishlistLoading}
                           className={`w-12 h-12 flex items-center justify-center border transition-colors ${
-                            isProductInWishlist 
-                              ? 'border-red-500 bg-red-50 text-red-600' 
+                            isProductInWishlist
+                              ? 'border-red-500 bg-red-50 text-red-600'
                               : 'border-slate-300 hover:bg-slate-50'
                           } ${wishlistLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                         >
                           <Heart className={`h-4 w-4 ${isProductInWishlist ? 'text-red-600 fill-red-600' : 'text-slate-600'}`} />
                         </button>
-                        
+
                         <button className="w-12 h-12 flex items-center justify-center border border-slate-300 hover:bg-slate-50 transition-colors">
                           <Share2 className="h-4 w-4 text-slate-600" />
                         </button>
@@ -424,6 +444,8 @@ function WatchesProductDetail({
                               store={store}
                               className="w-full h-12 py-3 font-medium tracking-wider uppercase text-sm bg-slate-900 text-white hover:bg-slate-800 transition-colors flex items-center justify-center"
                               isShowOption={false}
+                              quantity={quantity}
+                              perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                             />
                           </div>
                           <div className="flex-1">

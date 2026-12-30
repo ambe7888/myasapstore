@@ -3,6 +3,7 @@ import { appendVariantImages, getVariantImage } from '@/utils/variant-images';
 import StickyBottomBar from '@/components/store/StickyBottomBar';
 import BuyNowButton from '@/components/store/BuyNowButton';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { Head, Link, usePage } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -51,6 +52,7 @@ function PerfumeProductDetailContent({
   
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariants, setSelectedVariants] = useState({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
   const [reviewRating, setReviewRating] = useState(0);
@@ -160,14 +162,25 @@ function PerfumeProductDetailContent({
     return variants && typeof variants === 'object' && Object.keys(variants).length > 0;
   })();
   
+  const isPerUnitMode = hasValidVariants && quantity >= 2;
+
   // Check if all required variants are selected
-  const allVariantsSelected = !hasValidVariants || 
-    (hasValidVariants && Object.keys(product.variants || {}).every(key => selectedVariants[key]));
+  const allVariantsSelected = !hasValidVariants ||
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants && Object.keys(productVariants).every(key => unit[key]))
+      : hasValidVariants && Object.keys(product.variants || {}).every(key => selectedVariants[key]));
   
   const handleAddToCart = async () => {
     if (isOutOfStock) return;
     if (hasValidVariants && !allVariantsSelected) return;
-    await addToCart(product, selectedVariants, quantity);
+    if (isPerUnitMode && perUnitVariants.length > 0) {
+      for (const unitVariants of perUnitVariants) {
+        await addToCart(product, unitVariants);
+      }
+    } else {
+      await addToCart(product, selectedVariants, quantity);
+    }
   };
 
   return (
@@ -289,7 +302,7 @@ function PerfumeProductDetailContent({
                 </div>
 
                 {/* Variants */}
-                {(() => {
+                {!isPerUnitMode && (() => {
                   let variants = null;
                   if (product.variants) {
                     if (typeof product.variants === 'string') {
@@ -352,6 +365,16 @@ function PerfumeProductDetailContent({
                     </div>
                   ) : null;
                 })()}
+                {isPerUnitMode && productVariants && (
+                  <div className="mb-4">
+                    <PerUnitVariantSelector
+                      variants={Array.isArray(productVariants) ? productVariants : Object.entries(productVariants).map(([key, val]: [string, any]) => ({ name: val?.name || key, values: Array.isArray(val?.values || val) ? (val?.values || val) : [val] }))}
+                      quantity={quantity}
+                      requireSelection={store?.require_variant_selection !== false}
+                      onChange={setPerUnitVariants}
+                    />
+                  </div>
+                )}
 
                 {/* Quantity & Actions */}
                 <div className="space-y-6">
@@ -392,6 +415,8 @@ function PerfumeProductDetailContent({
                         store={store}
                         className="w-full h-12 py-3 rounded-full font-medium transition-colors duration-300 bg-purple-800 text-white hover:bg-purple-900 flex items-center justify-center"
                         isShowOption={false}
+                        quantity={quantity}
+                        perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                       />
                     </div>
                     <div className="flex-1">
@@ -425,6 +450,8 @@ function PerfumeProductDetailContent({
                           store={store}
                           className="w-full h-12 py-3 rounded-full font-medium transition-colors duration-300 bg-purple-800 text-white hover:bg-purple-900 flex items-center justify-center"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">

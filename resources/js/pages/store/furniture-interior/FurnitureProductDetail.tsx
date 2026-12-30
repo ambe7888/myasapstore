@@ -3,6 +3,7 @@ import { appendVariantImages, getVariantImage } from '@/utils/variant-images';
 import StickyBottomBar from '@/components/store/StickyBottomBar';
 import BuyNowButton from '@/components/store/BuyNowButton';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
@@ -46,6 +47,7 @@ function FurnitureProductDetailContent({
   
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [customFieldInputs, setCustomFieldInputs] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('specifications');
@@ -174,8 +176,13 @@ function FurnitureProductDetailContent({
   const staticCustomFields = customFields.filter(f => !isCustomInputFields(f.value).isInput);
   const hasCustomFields = staticCustomFields.length > 0;
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   const allVariantsSelected = store?.require_variant_selection === false || !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   const mergedVariants = {
     ...(hasVariants ? selectedVariants : {}),
@@ -198,7 +205,14 @@ function FurnitureProductDetailContent({
       }
     }
 
-    await addToCart(product, mergedVariants, 1);
+    if (isPerUnitMode && perUnitVariants.length > 0) {
+      for (const unitVariants of perUnitVariants) {
+        const merged = { ...unitVariants, ...customFieldInputs };
+        await addToCart(product, merged);
+      }
+    } else {
+      await addToCart(product, mergedVariants, quantity);
+    }
   };
 
   const handleWishlistToggle = async () => {
@@ -328,7 +342,7 @@ function FurnitureProductDetailContent({
                   )}
                 </div>
 
-                {hasVariants && (
+                {hasVariants && !isPerUnitMode && (
                   <div className="bg-white rounded-2xl p-6 border-2 border-amber-100">
                     <h3 className="text-xl font-bold text-slate-900 mb-4">Choisir les options</h3>
                     <div className="space-y-6">
@@ -353,6 +367,17 @@ function FurnitureProductDetailContent({
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+                {isPerUnitMode && (
+                  <div className="mb-4">
+                    <PerUnitVariantSelector
+                      variants={productVariants}
+                      quantity={quantity}
+                      requireSelection={store?.require_variant_selection !== false}
+                      onChange={setPerUnitVariants}
+                      onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                    />
                   </div>
                 )}
 
@@ -393,6 +418,8 @@ function FurnitureProductDetailContent({
                           store={store}
                           className="w-full h-12 bg-yellow-800 text-white font-bold hover:bg-yellow-900 transition-all duration-300 flex items-center justify-center gap-3 shadow-2xl hover:shadow-3xl rounded-xl"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">
@@ -451,6 +478,8 @@ function FurnitureProductDetailContent({
                               store={store}
                               className="w-full h-12 bg-yellow-800 text-white font-bold hover:bg-yellow-900 transition-all duration-300 flex items-center justify-center gap-3 shadow-2xl hover:shadow-3xl rounded-xl"
                               isShowOption={false}
+                              quantity={quantity}
+                              perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                             />
                           </div>
                           <div className="flex-1">

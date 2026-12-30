@@ -3,6 +3,7 @@ import { appendVariantImages, getVariantImage } from '@/utils/variant-images';
 import StickyBottomBar from '@/components/store/StickyBottomBar';
 import BuyNowButton from '@/components/store/BuyNowButton';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import StoreLayout from '@/layouts/StoreLayout';
 import { generateStoreUrl } from '@/utils/store-url-helper';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -80,6 +81,7 @@ function BeautyProductDetailContent({
   const [selectedImage, setSelectedImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewContent, setReviewContent] = useState('');
@@ -167,8 +169,13 @@ function BeautyProductDetailContent({
 
   const hasCustomFields = customFields && customFields.length > 0;
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   const allVariantsSelected = !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   // Add scroll lock effect for modal
   React.useEffect(() => {
@@ -326,7 +333,7 @@ function BeautyProductDetailContent({
                   </div>
 
                   {/* Variants */}
-                  {hasVariants && productVariants && (
+                  {hasVariants && productVariants && !isPerUnitMode && (
                     <div className="space-y-4">
                       {productVariants.map((variant) => (
                         <div key={variant.name} className="bg-white/60 backdrop-blur-sm rounded-xl p-5">
@@ -348,6 +355,17 @@ function BeautyProductDetailContent({
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {isPerUnitMode && (
+                    <div className="mb-4">
+                      <PerUnitVariantSelector
+                        variants={productVariants}
+                        quantity={quantity}
+                        requireSelection={store?.require_variant_selection !== false}
+                        onChange={setPerUnitVariants}
+                        onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                      />
                     </div>
                   )}
 
@@ -388,6 +406,8 @@ function BeautyProductDetailContent({
                           store={store}
                           className="w-full h-12 py-3 rounded-full font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">
@@ -421,6 +441,8 @@ function BeautyProductDetailContent({
                             store={store}
                             className="w-full h-12 py-3 rounded-full font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">

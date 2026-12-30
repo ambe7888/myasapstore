@@ -9,6 +9,7 @@ import { FashionFooter, FashionRelatedProducts, FashionImageGallery } from '@/co
 import { Star, Heart, Share2, ChevronRight, Minus, Plus, Check, Info } from 'lucide-react';
 import { getImageUrl } from '@/utils/image-helper';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { formatCurrency } from '@/utils/currency-formatter';
 import { toast } from '@/components/custom-toast';
 
@@ -79,6 +80,7 @@ function FashionProductDetail({
   const [selectedImage, setSelectedImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewContent, setReviewContent] = useState('');
@@ -185,9 +187,14 @@ function FashionProductDetail({
 
   const hasCustomFields = customFields && customFields.length > 0;
   
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   // Check if all required variants are selected
   const allVariantsSelected = !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   return (
     <>
@@ -299,7 +306,7 @@ function FashionProductDetail({
                   </div>
 
                   {/* Variants */}
-                  {hasVariants && productVariants && (
+                  {hasVariants && productVariants && !isPerUnitMode && (
                     <div className="space-y-6">
                       {productVariants.map((variant) => (
                         <div key={variant.name}>
@@ -321,6 +328,17 @@ function FashionProductDetail({
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {isPerUnitMode && (
+                    <div className="mb-4">
+                      <PerUnitVariantSelector
+                        variants={productVariants}
+                        quantity={quantity}
+                        requireSelection={store?.require_variant_selection !== false}
+                        onChange={setPerUnitVariants}
+                        onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                      />
                     </div>
                   )}
 
@@ -361,6 +379,8 @@ function FashionProductDetail({
                           store={store}
                           className="w-full h-12 py-3 font-light tracking-widest uppercase text-sm bg-black text-white hover:bg-gray-900 transition-colors flex items-center justify-center rounded-lg"
                           isShowOption={false}
+                          quantity={quantity}
+                          perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                         />
                       </div>
                       <div className="flex-1">
@@ -386,6 +406,8 @@ function FashionProductDetail({
                             store={store}
                             className="w-full h-12 py-3 font-light tracking-widest uppercase text-sm bg-black text-white hover:bg-gray-900 transition-colors flex items-center justify-center rounded-lg"
                             isShowOption={false}
+                            quantity={quantity}
+                            perUnitVariants={isPerUnitMode ? perUnitVariants : undefined}
                           />
                         </div>
                         <div className="flex-1">

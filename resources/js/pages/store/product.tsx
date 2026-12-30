@@ -13,6 +13,7 @@ import ImageGallery from '@/components/store/ImageGallery';
 import { getImageUrl } from '@/utils/image-helper';
 import { useCart } from '@/contexts/CartContext';
 import AddToCartButton from '@/components/store/AddToCartButton';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import { formatCurrency } from '@/utils/currency-formatter';
 import { isCustomInputFields } from '@/utils/helpers';
 import { toast } from '@/components/custom-toast';
@@ -85,6 +86,7 @@ export default function ProductDetail({
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   const [customFieldInputs, setCustomFieldInputs] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState('description');
   const [reviewRating, setReviewRating] = useState(0);
@@ -288,9 +290,15 @@ export default function ProductDetail({
   const staticCustomFields = customFields.filter(f => !isCustomInputFields(f.value).isInput);
   const hasCustomFields = staticCustomFields.length > 0;
 
+  // Per-unit mode: quantity >= 2 and product has variants
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   // Check if all required variants are selected
   const allVariantsSelected = store?.require_variant_selection === false || !hasVariants ||
-    (productVariants && productVariants.every(variant => selectedVariants[variant.name]));
+    (isPerUnitMode
+      ? perUnitVariants.length === quantity && perUnitVariants.every(unit =>
+          productVariants.every(variant => unit[variant.name]))
+      : productVariants && productVariants.every(variant => selectedVariants[variant.name]));
 
   const mergedVariants = {
     ...(hasVariants ? selectedVariants : {}),
@@ -334,8 +342,13 @@ export default function ProductDetail({
 
     setIsAddingToCart(true);
     try {
-      for (let i = 0; i < quantity; i++) {
-        await addToCart(product, mergedVariants);
+      if (isPerUnitMode && perUnitVariants.length > 0) {
+        for (const unitVariants of perUnitVariants) {
+          const merged = { ...unitVariants, ...customFieldInputs };
+          await addToCart(product, merged);
+        }
+      } else {
+        await addToCart(product, mergedVariants, quantity);
       }
       toast.success('Produit ajouté au panier avec succès !');
     } catch (error) {
@@ -488,8 +501,8 @@ export default function ProductDetail({
                   </div>
                 )}
 
-                {/* Variants */}
-                {hasVariants && productVariants && (
+                {/* Variants — single selector when qty=1, per-unit when qty>=2 */}
+                {hasVariants && productVariants && !isPerUnitMode && (
                   <div className="mb-6 space-y-4">
                     {productVariants.map((variant) => (
                       <div key={variant.name}>
@@ -510,6 +523,17 @@ export default function ProductDetail({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+                {isPerUnitMode && (
+                  <div className="mb-6">
+                    <PerUnitVariantSelector
+                      variants={productVariants}
+                      quantity={quantity}
+                      requireSelection={store?.require_variant_selection !== false}
+                      onChange={setPerUnitVariants}
+                      onVariantImageChange={(name, value) => handleVariantChange(name, value)}
+                    />
                   </div>
                 )}
 

@@ -379,7 +379,7 @@ export default function QuickCheckoutModal({
             {/* Per-unit Variant Selector */}
             {isPerUnitMode && (
               <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 mb-2">
-                <PerUnitVariantSelector
+                <PerUnitVariantSelector productName={product.name}
                   variants={productVariants}
                   quantity={quantity}
                   requireSelection={store?.require_variant_selection !== false}

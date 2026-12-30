@@ -367,7 +367,7 @@ function PerfumeProductDetailContent({
                 })()}
                 {isPerUnitMode && productVariants && (
                   <div className="mb-4">
-                    <PerUnitVariantSelector
+                    <PerUnitVariantSelector productName={product.name}
                       variants={Array.isArray(productVariants) ? productVariants : Object.entries(productVariants).map(([key, val]: [string, any]) => ({ name: val?.name || key, values: Array.isArray(val?.values || val) ? (val?.values || val) : [val] }))}
                       quantity={quantity}
                       requireSelection={store?.require_variant_selection !== false}

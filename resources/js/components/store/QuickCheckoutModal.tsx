@@ -7,6 +7,7 @@ import { useCurrencyFormatter, useStoreCurrency } from '@/hooks/use-store-curren
 import { getProductCoverImage, getImageUrl } from '@/utils/image-helper';
 import { isCustomInputFields } from '@/utils/helpers';
 import { resolveThemeColor } from '@/utils/theme-colors';
+import PerUnitVariantSelector from '@/components/store/PerUnitVariantSelector';
 import axios from 'axios';
 
 interface QuickCheckoutModalProps {
@@ -76,6 +77,7 @@ export default function QuickCheckoutModal({
 
   // Selected variants state - re-init when product changes
   const [selectedVariants, setSelectedVariants] = useState<{ [key: string]: string }>({});
+  const [perUnitVariants, setPerUnitVariants] = useState<Record<string, string>[]>([]);
   
   // Re-initialize selected variants when product/modal opens
   React.useEffect(() => {
@@ -175,6 +177,8 @@ export default function QuickCheckoutModal({
   const selectedVariantImage: string | null =
     (productVariants as any[]).map((variant: any) => variantImageFor(variant, selectedVariants[variant.name])).find(Boolean) || null;
 
+  const isPerUnitMode = hasVariants && quantity >= 2;
+
   if (!isOpen || !product) return null;
 
   const unitPrice = product.sale_price && product.sale_price < product.price ? product.sale_price : product.price;
@@ -203,10 +207,18 @@ export default function QuickCheckoutModal({
 
     // Validate variants selection if mandatory
     if (store?.require_variant_selection !== false && hasVariants) {
-      for (const variant of productVariants) {
-        if (!selectedVariants[variant.name]) {
-          setError(`Veuillez sélectionner une option pour "${variant.name}".`);
+      if (isPerUnitMode) {
+        if (perUnitVariants.length !== quantity || !perUnitVariants.every(unit =>
+          productVariants.every((variant: any) => unit[variant.name]))) {
+          setError('Veuillez sélectionner les options pour chaque article.');
           return;
+        }
+      } else {
+        for (const variant of productVariants) {
+          if (!selectedVariants[variant.name]) {
+            setError(`Veuillez sélectionner une option pour "${variant.name}".`);
+            return;
+          }
         }
       }
     }
@@ -230,7 +242,14 @@ export default function QuickCheckoutModal({
 
     try {
       // Step 1: Ensure product is added to cart
-      await addToCart(product, mergedVariants, quantity);
+      if (isPerUnitMode && perUnitVariants.length > 0) {
+        for (const unitVariants of perUnitVariants) {
+          const merged = { ...unitVariants, ...customFieldInputs };
+          await addToCart(product, merged);
+        }
+      } else {
+        await addToCart(product, mergedVariants, quantity);
+      }
 
       // Step 2: Submit order to store.order.place endpoint
       const orderPayload = {
@@ -357,8 +376,20 @@ export default function QuickCheckoutModal({
 
           {/* Order Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Variants Selectors */}
-            {hasVariants && (
+            {/* Per-unit Variant Selector */}
+            {isPerUnitMode && (
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 mb-2">
+                <PerUnitVariantSelector
+                  variants={productVariants}
+                  quantity={quantity}
+                  requireSelection={store?.require_variant_selection !== false}
+                  onChange={setPerUnitVariants}
+                />
+              </div>
+            )}
+
+            {/* Variants Selectors (single mode) */}
+            {hasVariants && !isPerUnitMode && (
               <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-3 mb-2">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Sélectionner les options :</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

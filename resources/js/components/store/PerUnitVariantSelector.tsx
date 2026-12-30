@@ -12,6 +12,7 @@ interface PerUnitVariantSelectorProps {
   requireSelection: boolean;
   onChange: (perUnit: Record<string, string>[]) => void;
   onVariantImageChange?: (variantName: string, value: string) => void;
+  productName?: string;
 }
 
 export default function PerUnitVariantSelector({
@@ -20,6 +21,7 @@ export default function PerUnitVariantSelector({
   requireSelection,
   onChange,
   onVariantImageChange,
+  productName,
 }: PerUnitVariantSelectorProps) {
   const { t } = useTranslation();
 
@@ -63,7 +65,7 @@ export default function PerUnitVariantSelector({
   return (
     <div className="space-y-4">
       <p className="text-sm font-medium text-gray-700">
-        {t('Choose options for each item')}
+        {t('Choisir les options pour chaque article')}
       </p>
       {selections.map((unitSelection, unitIndex) => (
         <div
@@ -71,7 +73,7 @@ export default function PerUnitVariantSelector({
           className="border border-gray-200 rounded-lg p-4 bg-gray-50/50"
         >
           <p className="text-sm font-semibold text-gray-800 mb-3">
-            {t('Item')} {unitIndex + 1}
+            {productName || t('Article')} {unitIndex + 1}
           </p>
           <div className="space-y-3">
             {variants.map((variant) => (

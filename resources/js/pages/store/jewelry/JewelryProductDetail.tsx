@@ -316,7 +316,7 @@ function JewelryProductDetailContent({
                   )}
                   {isPerUnitMode && (
                     <div className="mb-8">
-                      <PerUnitVariantSelector
+                      <PerUnitVariantSelector productName={product.name}
                         variants={productVariants}
                         quantity={quantity}
                         requireSelection={store?.require_variant_selection !== false}
